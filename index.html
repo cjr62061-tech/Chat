@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D-viewing AI</title>
+<meta name="description" content="3D-viewing AI - World chat, chess, car game, ball game aur camera online free.">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0b0f19">
+<style>
+*{box-sizing:border-box;font-family:sans-serif}
+body{margin:0;background:#0b0f19;color:#fff}
+nav{display:flex;gap:8px;padding:12px;background:#111827;position:sticky;top:0;z-index:5}
+nav button{flex:1;padding:12px;border:0;border-radius:12px;background:#1f2937;color:#fff;font-size:16px}
+section{display:none;padding:16px}section.active{display:block}
+.card{background:#111827;padding:16px;border-radius:16px;margin:12px 0}
+.bigbtn{width:100%;padding:15px;margin:8px 0;border:0;border-radius:14px;background:#2563eb;color:#fff;font-size:17px}
+.sub{display:none}input{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:0}
+#msgs{height:50vh;overflow-y:auto;background:#111827;border-radius:14px;padding:12px}
+#ballArea{position:relative;height:50vh;background:#111827;border-radius:16px;overflow:hidden}
+#ball{position:absolute;width:70px;height:70px;border:0;border-radius:50%;font-size:36px;background:#f59e0b}
+#boardChess{display:grid;grid-template-columns:repeat(8,1fr);max-width:420px;margin:auto}
+.sq{aspect-ratio:1;border:0;font-size:30px}
+.light{background:#f0d9b5}.dark{background:#b58863}.sel{outline:4px solid #22c55e}
+video{width:100%;border-radius:16px;background:#000}
+canvas{background:#111827;border-radius:16px;width:100%}
+</style>
+</head>
+<body>
+<nav>
+<button onclick="showPage('chatPage')">💬 Chat</button>
+<button onclick="showPage('gamePage')">🎮 Game</button>
+<button onclick="showPage('cameraPage')">📷 Camera</button>
+<button onclick="showPage('profilePage')">👤 Profile</button>
+</nav>
+
+<section id="chatPage" class="active">
+<h2>🌍 International Chat</h2>
+<div id="msgs"></div>
+<div style="margin:10px 0">
+<button onclick="addEmoji('😀')">😀</button><button onclick="addEmoji('😂')">😂</button>
+<button onclick="addEmoji('🔥')">🔥</button><button onclick="addEmoji('❤️')">❤️</button>
+<label>📷 Photo <input id="photo" type="file" accept="image/*" hidden></label>
+</div>
+<input id="msgInput" placeholder="Message likho, photo paste bhi hoga">
+<button class="bigbtn" id="sendBtn">Bhejo</button>
+</section>
+
+<section id="gamePage">
+<h2>🎮 Game</h2>
+<button class="bigbtn" onclick="toggleSub('chessSub')">♟️ Chess</button>
+<div id="chessSub" class="sub card">
+<p id="chessMsg">Safed tum ho, mohra dabao phir ghar dabao</p>
+<div id="boardChess"></div>
+<button class="bigbtn" onclick="resetChess()">🔄 Naya Game</button>
+</div>
+<button class="bigbtn" onclick="toggleSub('carSub')">🏎️ Car Game</button>
+<div id="carSub" class="sub card">
+<canvas id="carCanvas" width="360" height="420"></canvas>
+<button class="bigbtn" onclick="startCar()">▶️ Car Start, screen dabaa ke ghumao</button>
+</div>
+<button class="bigbtn" onclick="toggleSub('ballSub')">⚽ Ball Tap</button>
+<div id="ballSub" class="sub">
+<h3>Score: <span id="score">0</span></h3>
+<div id="ballArea"><button id="ball">⚽</button></div>
+<button class="bigbtn" onclick="startBall()">▶️ Ball Start</button>
+</div>
+<div class="card"><h3>🏆 Leaderboard</h3><div id="board">Load ho raha hai</div></div>
+</section>
+
+<section id="cameraPage">
+<h2>📷 Camera</h2>
+<video id="cam" autoplay playsinline></video>
+<button class="bigbtn" onclick="startCamera()">▶️ Camera Chalao</button>
+<button class="bigbtn" onclick="takePhoto()">📸 Photo Kheencho aur Chat me Bhejo</button>
+<button class="bigbtn" onclick="stopCamera()">⏹️ Camera Band</button>
+</section>
+
+<section id="profilePage">
+<h2>👤 Profile</h2>
+<img id="profilePic" style="width:110px;height:110px;border-radius:50%;object-fit:cover;background:#1f2937">
+<input id="pName" placeholder="Apna naam">
+<input id="pEmail" placeholder="Email">
+<label>🖼️ Photo <input id="pPhoto" type="file" accept="image/*"></label>
+<button class="bigbtn" onclick="saveProfile()">💾 Save Karo</button>
+<p>🪙 Coin: <span id="coinBox">0</span> ⭐ Level: <span id="levelBox">1</span></p>
+<button class="bigbtn" onclick="dailyReward()">🎁 Roz Inaam</button>
+</section>
+
+<script>
+function showPage(id){document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active");}
+function toggleSub(id){const e=document.getElementById(id);e.style.display=e.style.display==="block"?"none":"block";}
+let coins=+localStorage.getItem("coins")||0,xp=+localStorage.getItem("xp")||0;
+function refreshBar(){coinBox.textContent=coins;levelBox.textContent=Math.floor(xp/100)+1;}
+function addCoin(n){coins+=n;xp+=n;localStorage.setItem("coins",coins);localStorage.setItem("xp",xp);refreshBar();}
+function dailyReward(){const t=new Date().toDateString();if(localStorage.getItem("dailyDay")===t)return alert("Aaj ka mil chuka");localStorage.setItem("dailyDay",t);addCoin(50);alert("50 coin mile");}
+function saveProfile(){localStorage.setItem("profileName",pName.value);localStorage.setItem("profileEmail",pEmail.value);if(window.saveProfileToFirebase)saveProfileToFirebase();alert("Save ho gaya, Firebase me bhi");}
+pName.value=localStorage.getItem("profileName")||"";pEmail.value=localStorage.getItem("profileEmail")||"";profilePic.src=localStorage.getItem("profilePic")||"";
+pPhoto.onchange=e=>{const r=new FileReader();r.onload=()=>{localStorage.setItem("profilePic",r.result);profilePic.src=r.result;};r.readAsDataURL(e.target.files[0]);};
+refreshBar();
+
+// Ball
+let score=0,ballTimer;const forms=["⚽","⭐","💎","🔥","🏀","🎈"];
+function moveBall(){ball.textContent=forms[Math.floor(Math.random()*forms.length)];ball.style.left=Math.random()*(ballArea.clientWidth-75)+"px";ball.style.top=Math.random()*(ballArea.clientHeight-75)+"px";}
+function startBall(){score=0;document.getElementById("score").textContent=0;moveBall();clearInterval(ballTimer);ballTimer=setInterval(moveBall,900);}
+ball.onclick=()=>{score+=10;document.getElementById("score").textContent=score;addCoin(1);moveBall();if(window.saveScore)saveScore("Ball Tap",score);};
+
+// Car
+let carX=160,carScore=0,carTimer,obstacles=[];
+function startCar(){carScore=0;obstacles=[];clearInterval(carTimer);carTimer=setInterval(drawCar,50);}
+carCanvas.onclick=e=>{const r=carCanvas.getBoundingClientRect();carX=(e.clientX-r.left)*(360/r.width)-25;};
+function drawCar(){const c=carCanvas.getContext("2d");c.fillStyle="#1f2937";c.fillRect(0,0,360,420);c.fillStyle="#fff";for(let y=0;y<420;y+=40)c.fillRect(175,y,10,22);
+if(Math.random()<0.04)obstacles.push({x:Math.random()*310,y:-40});
+c.font="42px serif";c.fillText("🏎️",carX,390);carScore++;
+obstacles.forEach(o=>{o.y+=6;c.fillText("🚧",o.x,o.y);if(o.y>340&&o.y<390&&Math.abs(o.x-carX)<45){clearInterval(carTimer);alert("Takkar! Score "+carScore);if(window.saveScore)saveScore("Car Game",carScore);}});
+obstacles=obstacles.filter(o=>o.y<450);c.fillStyle="#fff";c.font="20px sans-serif";c.fillText("Score "+carScore,12,28);}
+
+// Camera
+let camStream;
+async function startCamera(){try{camStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});cam.srcObject=camStream;}catch(e){alert("Camera ki ijaazat do");}}
+function stopCamera(){if(camStream)camStream.getTracks().forEach(t=>t.stop());}
+function takePhoto(){const cv=document.createElement("canvas");cv.width=cam.videoWidth;cv.height=cam.videoHeight;cv.getContext("2d").drawImage(cam,0,0);if(window.sendPhoto)sendPhoto(cv.toDataURL("image/jpeg",0.7));alert("Photo chat me gaya");showPage("chatPage");}
+
+// Chess, khud ka banaya rule
+const startBoard=[["r","n","b","q","k","b","n","r"],["p","p","p","p","p","p","p","p"],["","","","","","","",""],["","","","","","","",""],["","","","","","","",""],["","","","","","","",""],["P","P","P","P","P","P","P","P"],["R","N","B","Q","K","B","N","R"]];
+const icons={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+let chess,selected=null,turn="white";
+function resetChess(){chess=JSON.parse(JSON.stringify(startBoard));selected=null;turn="white";drawChess();}
+function isWhite(p){return p&&p===p.toUpperCase();}
+function legal(b,r1,c1,r2,c2){
+ const p=b[r1][c1],t=b[r2][c2];if(!p||(r1===r2&&c1===c2))return false;
+ if(t&&isWhite(p)===isWhite(t))return false;
+ const dr=r2-r1,dc=c2-c1,adr=Math.abs(dr),adc=Math.abs(dc),type=p.toLowerCase();
+ function clearPath(){const sr=Math.sign(dr),sc=Math.sign(dc);let r=r1+sr,c=c1+sc;while(r!==r2||c!==c2){if(b[r][c])return false;r+=sr;c+=sc;}return true;}
+ if(type==="p"){const dir=isWhite(p)?-1:1,start=isWhite(p)?6:1;
+   if(dc===0&&!t&&dr===dir)return true;
+   if(dc===0&&!t&&r1===start&&dr===2*dir&&!b[r1+dir][c1])return true;
+   return adc===1&&dr===dir&&!!t;}
+ if(type==="n")return (adr===2&&adc===1)||(adr===1&&adc===2);
+ if(type==="k")return adr<=1&&adc<=1;
+ if(type==="b")return adr===adc&&clearPath();
+ if(type==="r")return (dr===0||dc===0)&&clearPath();
+ if(type==="q")return (adr===adc||dr===0||dc===0)&&clearPath();
+ return false;
+}
+function allMoves(color){const m=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++){if(!chess[r][c]||isWhite(chess[r][c])!==(color==="white"))continue;for(let r2=0;r2<8;r2++)for(let c2=0;c2<8;c2++)if(legal(chess,r,c,r2,c2))m.push([r,c,r2,c2]);}return m;}
+function doMove(r1,c1,r2,c2){let p=chess[r1][c1];if(p==="P"&&r2===0)p="Q";if(p==="p"&&r2===7)p="q";chess[r2][c2]=p;chess[r1][c1]="";}
+function botMove(){const m=allMoves("black");if(!m.length){chessMsg.textContent="Tum jeet gaye";addCoin(100);return;}
+ const caps=m.filter(x=>chess[x[2]][x[3]]);const pick=(caps.length?caps:m)[Math.floor(Math.random()*(caps.length?caps.length:m.length))];
+ doMove(...pick);turn="white";chessMsg.textContent="Bot chala, ab tumhari baari";drawChess();}
+function drawChess(){boardChess.innerHTML="";for(let r=0;r<8;r++)for(let c=0;c<8;c++){const btn=document.createElement("button");btn.className="sq "+((r+c)%2?"dark":"light");if(selected&&selected[0]===r&&selected[1]===c)btn.classList.add("sel");btn.textContent=icons[chess[r][c]]||"";btn.onclick=()=>clickSq(r,c);boardChess.appendChild(btn);}}
+function clickSq(r,c){if(turn!=="white")return;
+ if(selected&&legal(chess,selected[0],selected[1],r,c)){const killed=chess[r][c];doMove(selected[0],selected[1],r,c);selected=null;drawChess();
+  if(killed==="k"){chessMsg.textContent="🏆 Tum jeet gaye";addCoin(100);if(window.saveScore)saveScore("Chess",100);return;}
+  turn="black";chessMsg.textContent="Bot soch raha hai";setTimeout(botMove,600);return;}
+ if(chess[r][c]&&isWhite(chess[r][c])){selected=[r,c];drawChess();}}
+resetChess();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, setDoc, doc, onSnapshot, query, orderBy, serverTimestamp, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyD0BXoIeF29TusiIgRqwc7zy92sg8rIknU",authDomain:"chat-cb031.firebaseapp.com",projectId:"chat-cb031",storageBucket:"chat-cb031.firebasestorage.app",messagingSenderId:"34048269113",appId:"1:34048269113:web:87242585fe0eb1346026e8"};
+const db=getFirestore(initializeApp(firebaseConfig));
+let uid=localStorage.getItem("uid");if(!uid){uid="user_"+Date.now();localStorage.setItem("uid",uid);}
+// users, worldChat, leaderboard khud ban jayenge, field mat banana
+window.saveProfileToFirebase=()=>setDoc(doc(db,"users",uid),{name:localStorage.getItem("profileName")||"Guest",email:localStorage.getItem("profileEmail")||"",photo:localStorage.getItem("profilePic")||"",coins:+localStorage.getItem("coins")||0,online:true,lastSeen:serverTimestamp()},{merge:true});
+saveProfileToFirebase();setInterval(saveProfileToFirebase,30000);
+window.saveScore=(game,score)=>addDoc(collection(db,"leaderboard"),{uid,name:localStorage.getItem("profileName")||"Guest",game,score,time:serverTimestamp()});
+onSnapshot(query(collection(db,"leaderboard"),orderBy("score","desc"),limit(10)),snap=>{let h="",i=1;snap.forEach(d=>{const m=d.data();h+=`${i++}. ${m.name} - ${m.game} - ${m.score}<br>`;});board.innerHTML=h||"Abhi score nahi";});
+const bad=["gali1","gali2"];
+function clean(t){bad.forEach(w=>t=t.replace(new RegExp(w,"gi"),"***"));return t;}
+function safe(t){return (t||"").replace(/</g,"&lt;").replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" style="color:#60a5fa">$1</a>');}
+window.addEmoji=e=>{msgInput.value+=e;msgInput.focus();};
+async function send(text,photo=""){if(!text&&!photo)return;await addDoc(collection(db,"worldChat"),{uid,name:localStorage.getItem("profileName")||"Guest",text:clean(text),photo,time:serverTimestamp()});msgInput.value="";}
+window.sendPhoto=p=>send("",p);
+sendBtn.onclick=()=>send(msgInput.value.trim());
+msgInput.onkeydown=e=>{if(e.key==="Enter")send(msgInput.value.trim());};
+function readPhoto(f){const r=new FileReader();r.onload=()=>send("",r.result);r.readAsDataURL(f);}
+photo.onchange=e=>readPhoto(e.target.files[0]);
+msgInput.onpaste=e=>{const f=[...e.clipboardData.files][0];if(f)readPhoto(f);};
+onSnapshot(query(collection(db,"worldChat"),orderBy("time"),limit(100)),snap=>{msgs.innerHTML="";snap.forEach(d=>{const m=d.data();msgs.innerHTML+=`<div style="margin:10px 0"><b style="color:#93c5fd">${safe(m.name)}</b><br>${safe(m.text)}${m.photo?`<br><img src="${m.photo}" style="max-width:230px;border-radius:12px">`:""}</div>`;});msgs.scrollTop=msgs.scrollHeight;});
+</script>
+</body>
+</html>
