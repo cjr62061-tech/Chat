@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="hi"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D-viewing AI</title><link rel="manifest" href="manifest.json">
+<meta name="description" content="3D-viewing AI - World chat, WhatsApp, channel, chess game free.">
+<style>
+:root{--main:#128c7e;--bg:#0b141a;--card:#111b21;--bubble:#005c4b}
+*{box-sizing:border-box;font-family:sans-serif}body{margin:0;background:var(--bg);color:#fff}
+nav{display:flex;gap:5px;padding:10px;background:#075e54;position:sticky;top:0;z-index:6}
+nav button{flex:1;padding:11px 2px;border:0;border-radius:12px;background:var(--main);color:#fff;font-size:14px}
+section{display:none;padding:16px}section.active{display:block}
+.card{background:var(--card);padding:16px;border-radius:16px;margin:12px 0}
+.bigbtn{width:100%;padding:15px;margin:8px 0;border:0;border-radius:14px;background:var(--main);color:#fff;font-size:16px}
+input{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:0}
+#msgs{height:42vh;overflow-y:auto;background:var(--card);border-radius:14px;padding:12px}
+.bubble{background:var(--bubble);padding:9px 12px;border-radius:12px;margin:8px 0;max-width:85%;word-break:break-word}
+.systemMsg{background:linear-gradient(135deg,#f59e0b,#ef4444);padding:16px;border-radius:16px;margin:12px 0;text-align:center;font-size:18px;border:2px dashed #fff}
+.bigEmoji{font-size:84px}.inputRow{display:flex;gap:6px;align-items:center;margin-top:8px}.inputRow input{flex:1;margin:0}
+.roundBtn{width:52px;height:52px;border:0;border-radius:50%;background:#1f2c34;color:#fff;font-size:22px;flex:none}
+.sendBtn{background:#25d366;color:#000}
+.gameGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gameTile{padding:24px 6px;border:0;border-radius:18px;background:var(--card);color:#fff;font-size:18px}
+.gamePanel{display:none}.gameHead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.gameHead button{width:52px;height:52px;border:0;border-radius:50%;background:#1f2c34;color:#fff;font-size:24px}
+.gameHead h2{flex:1;margin:0}
+#resultBox{display:none;background:linear-gradient(135deg,#128c7e,#075e54);border-radius:20px;padding:26px;text-align:center;margin:14px 0}
+#ballArea{position:relative;height:52vh;background:var(--card);border-radius:16px;overflow:hidden}
+#ball{position:absolute;width:74px;height:74px;border:0;border-radius:50%;font-size:38px;background:#f59e0b;transition:left .35s,top .35s}
+#boardChess{display:grid;grid-template-columns:repeat(8,1fr);max-width:440px;margin:auto}
+.sq{aspect-ratio:1;border:0;font-size:32px}.light{background:#f0d9b5}.dark{background:#b58863}.sel{outline:4px solid #25d366}
+video{width:100%;border-radius:16px;background:#000;margin:6px 0}canvas{background:var(--card);border-radius:16px;width:100%}
+#waPage{background:#fff;color:#111;padding:0;margin:-16px;min-height:100vh}
+.waHead{display:flex;align-items:center;padding:18px 16px 8px}.waHead h2{flex:1;margin:0;font-size:30px}
+.waHead button{background:none;border:0;font-size:26px;margin-left:14px}
+.waSearch{margin:10px 16px;background:#f0f0f0;border-radius:28px;padding:13px 18px;display:flex;gap:10px}
+.waSearch input{flex:1;border:0;background:none;margin:0;padding:0;outline:none;color:#111}
+.waRow{display:flex;gap:14px;align-items:center;padding:13px 16px;cursor:pointer}
+.waAvatar{width:56px;height:56px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none;overflow:hidden}
+.waAvatar img{width:100%;height:100%;object-fit:cover}
+.waRowText{flex:1;min-width:0}.waRowText b{display:block;font-size:18px}.waRowText span{color:#666;display:block}
+.waFab{position:fixed;right:18px;bottom:96px;width:64px;height:64px;border:0;border-radius:20px;background:#111;color:#fff;font-size:28px;z-index:8}
+.waBottom{display:flex;background:#fff;border-top:1px solid #eee;position:sticky;bottom:0;z-index:7;padding:8px 0}
+.waBottom button{flex:1;background:none;border:0;font-size:15px;color:#111}
+.waBottom .on span{background:#d9fdd3;border-radius:18px;padding:4px 22px}
+.waTab{display:none;padding-bottom:20px}.waTab.on{display:block}
+#waPage .card{background:#f7f7f7;color:#111;margin:12px 16px}#waPage input{background:#fff;color:#111;border:1px solid #ddd}
+.statusCards{display:flex;gap:12px;overflow-x:auto;padding:6px 16px}
+.statusCard{min-width:128px;height:190px;background:#f7f7f7;border:1px solid #eee;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:14px;text-align:center;position:relative}
+.statusCard .waAvatar{width:76px;height:76px;margin-bottom:auto;margin-top:26px}
+.plusBadge{position:absolute;right:22px;top:82px;width:34px;height:34px;border-radius:50%;background:#111;color:#fff;font-size:24px}
+.statusRow{display:flex;gap:12px;overflow-x:auto;padding:10px 16px}.statusDot{text-align:center;min-width:80px;color:#111}
+.statusDot img{width:66px;height:66px;border-radius:50%;border:3px solid #25d366;object-fit:cover}
+.screen{display:none;position:fixed;inset:0;z-index:50;flex-direction:column;background:#ece5dd;color:#111;overflow-y:auto}
+.waChatHead{display:flex;align-items:center;gap:10px;background:#f0f2f5;padding:10px 12px}
+.waChatHead button{background:none;border:0;font-size:24px}.waChatHead .waAvatar{width:44px;height:44px}
+.waChatHead div{flex:1}.waChatHead b{display:block}.waChatHead span{color:#666;font-size:13px}
+#waMessages,#channelMsgs{flex:1;overflow-y:auto;padding:14px;background-size:cover}
+.waBubble{max-width:78%;padding:9px 12px;border-radius:12px;margin:7px 0;box-shadow:0 1px 2px #0002;clear:both;word-break:break-word}
+.waBubble.mine{background:#d9fdd3;float:right}.waBubble.other{background:#fff;float:left}
+.waTick{color:#53bdeb;font-size:12px;float:right;margin-left:10px}
+.datePill{width:max-content;margin:12px auto;background:#fff;padding:7px 16px;border-radius:10px;color:#555}
+.lockNotice,.sysNotice{max-width:92%;margin:12px auto;background:#fdf3c6;color:#333;text-align:center;padding:12px 16px;border-radius:12px}
+.waInputBar{display:flex;gap:8px;align-items:center;padding:8px}
+.waPill{flex:1;display:flex;align-items:center;gap:8px;background:#fff;border-radius:28px;padding:6px 14px}
+.waPill input{flex:1;border:0;margin:0;outline:none;color:#111}.waPill button{background:none;border:0;font-size:23px}
+.waMic{width:54px;height:54px;border:0;border-radius:50%;background:#111b21;color:#fff;font-size:24px}
+#appearance,#settingsPage{background:#fff}
+.apHead{display:flex;align-items:center;gap:18px;padding:18px;font-size:26px;border-bottom:1px solid #eee}
+.apHead button{background:none;border:0;font-size:28px}
+.apRow{display:flex;align-items:center;gap:22px;padding:24px 22px;font-size:21px;cursor:pointer}
+.apRow span{flex:1}.themeDots{display:none;padding:0 22px 20px;gap:14px;flex-wrap:wrap}
+.themeDots button{width:58px;height:58px;border-radius:50%;border:3px solid #eee;font-size:26px}
+.adminGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.adminTile{padding:20px 6px;border:0;border-radius:18px;background:#1f2c34;color:#fff;font-size:16px}
+.userRow{background:#1f2c34;border-radius:14px;padding:12px;margin:8px 0}
+.userRow button{border:0;border-radius:10px;padding:9px 12px;margin:6px 4px 0 0;color:#fff}
+.featureGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px}
+.featureGrid button{padding:16px 6px;border:0;border-radius:14px;background:#f0f2f5;color:#111}
+#ticker{display:none;background:#f59e0b;color:#000;padding:9px;text-align:center;font-weight:bold}
+</style></head><body>
+<div id="ticker"></div>
+<nav>
+<button onclick="showPage('chatPage')">💬 Chat</button><button onclick="showPage('waPage')">🟢 WhatsApp</button>
+<button onclick="showPage('gamePage')">🎮 Game</button><button onclick="showPage('cameraPage')">📷 Camera</button>
+<button onclick="showPage('profilePage')">👤 Profile</button></nav>
+
+<section id="chatPage" class="active"><h2>🌍 International Chat</h2>
+<div id="adminSendBox" style="display:none" class="card"><h3>👑 Admin System Message</h3>
+<input id="adminMsgInput" placeholder="Advertisement ya imp message">
+<input id="adminLinkInput" placeholder="Link, khaali bhi chalega">
+<button class="bigbtn" onclick="adminSystemSend()">📢 Sabko Bhejo</button></div>
+<div id="msgs"></div>
+<div id="camMenu" style="display:none"><button class="bigbtn" onclick="photo.click()">🖼️ Upload</button>
+<button class="bigbtn" onclick="openInputCamera()">📸 Camera Se Kheecho</button></div>
+<div id="emojiShop" style="display:none" class="card"><b>⭐ Special Emoji</b><br><span id="emojiList"></span></div>
+<div class="inputRow"><button class="roundBtn" onclick="toggleBox('camMenu')">📷</button>
+<input id="msgInput" placeholder="Message, emoji, GIF, photo paste">
+<button class="roundBtn" onclick="toggleBox('emojiShop')">⭐</button>
+<button class="roundBtn" id="voiceBtn">🎤</button><button class="roundBtn sendBtn" id="sendBtn">➤</button></div>
+<input id="photo" type="file" accept="image/*,image/gif" hidden>
+<video id="inputCam" autoplay playsinline style="display:none"></video>
+<button class="bigbtn" id="inputCamBtn" style="display:none" onclick="snapInputCamera()">📸 Photo Bhejo</button>
+<button class="bigbtn" onclick="askNotification()">🔔 Notification Chalu Karo</button></section>
+
+<section id="waPage">
+<div id="waChats" class="waTab on">
+<div class="waHead"><h2>WhatsApp</h2><button onclick="showPage('cameraPage')">📷</button><button onclick="openSettings()">⋮</button></div>
+<div class="waSearch">🔍<input id="waSearchInput" placeholder="Search..." oninput="drawWaChats()"></div>
+<div id="waChatList"></div>
+<div class="card"><h3>👨‍👩‍👧 Number / Group Save</h3>
+<input id="contactName" placeholder="Naam"><input id="contactNumber" placeholder="Number, group me khaali">
+<button class="bigbtn" onclick="saveContact()">💾 Save</button></div></div>
+<div id="waCalls" class="waTab"><div class="waHead"><h2>Calls</h2></div><div id="waCallList"></div>
+<div class="card"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay playsinline muted></video>
+<input id="callCode" placeholder="Call code">
+<button class="bigbtn" onclick="createCall(true)">📹 Video Call Banao</button>
+<button class="bigbtn" onclick="createCall(false)">📞 Voice Call Banao</button>
+<button class="bigbtn" onclick="joinCall()">✅ Join</button><button class="bigbtn" onclick="endCall()">❌ Kato</button><p id="callMsg"></p></div></div>
+<div id="waUpdates" class="waTab">
+<div class="waHead"><h2>Updates</h2><button>🔍</button><button onclick="openSettings()">⋮</button></div>
+<h3 style="padding:0 16px;font-size:24px">Status</h3>
+<div class="statusCards">
+<div class="statusCard" onclick="createChannel()"><div class="waAvatar" style="background:#eee">💬</div>Add channel status</div>
+<div class="statusCard" onclick="statusFile.click()"><div class="waAvatar" id="myStatusPic">👤</div><div class="plusBadge">＋</div>Add status</div>
+<div class="statusCard"><div class="waAvatar" style="background:#eee">🙈</div>Hidden</div></div>
+<div class="statusRow" id="statusRow"></div>
+<button class="bigbtn" style="margin:16px;width:calc(100% - 32px)" onclick="boostStatus()">📢 Boost status</button>
+<div class="card"><input id="statusText" placeholder="Status text emoji">
+<label>🖼️ Photo Video GIF Sound <input id="statusFile" type="file" accept="image/*,video/*,audio/*"></label>
+<button class="bigbtn" onclick="statusGif()">🎞️ GIF Link</button>
+<button class="bigbtn" id="statusVoiceBtn">🎤 Sound Status</button>
+<button class="bigbtn" id="statusBtn">Status Lagao</button></div>
+<h3 style="padding:0 16px;font-size:24px">Channels</h3><div id="channelList"></div>
+<button class="bigbtn" style="margin:16px;width:calc(100% - 32px)" onclick="createChannel()">📢 Apna Channel Banao</button></div>
+<div id="waTools" class="waTab"><div class="waHead"><h2>Tools</h2></div>
+<div class="card"><button class="bigbtn" onclick="openSettings()">⚙️ Settings</button>
+<button class="bigbtn" onclick="openAppearance()">🎨 Appearance</button>
+<button class="bigbtn" onclick="dailyReward()">🎁 Roz Coin</button></div>
+<h3 style="padding:0 16px">⭐ 200 Feature</h3><div class="featureGrid" id="featureGrid"></div></div>
+<button class="waFab" onclick="openSelect()">💬＋</button>
+<div class="waBottom">
+<button class="on" onclick="showWaTab('waChats',this)"><span>💬</span><br>Chats</button>
+<button onclick="showWaTab('waCalls',this)"><span>📞</span><br>Calls</button>
+<button onclick="showWaTab('waUpdates',this)"><span>⭕</span><br>Updates</button>
+<button onclick="showWaTab('waTools',this)"><span>🏪</span><br>Tools</button></div>
+</section>
+
+<section id="gamePage">
+<div id="gameHome"><h2>🎮 Game</h2><div class="gameGrid" id="gameGrid"></div>
+<div class="card"><h3>🏆 Leaderboard</h3><div id="board"></div></div></div>
+<div id="gameView" style="display:none">
+<div class="gameHead"><button onclick="closeGame()">⬅️</button><h2 id="gameTitle">Game</h2>
+<button onclick="stepGame(-1)">◀️</button><button onclick="stepGame(1)">▶️</button></div>
+<div id="resultBox"><div style="font-size:64px" id="resultEmoji">🏆</div>
+<h2 id="resultTitle">You Win!</h2><p id="resultScore">Score: 0</p>
+<button class="bigbtn" onclick="restartGame()">🔄 Play Again</button>
+<button class="bigbtn" onclick="closeGame()">🎮 All Games</button></div>
+<div id="panel-chess" class="gamePanel card"><p id="chessMsg">Your turn, White</p><div id="boardChess"></div>
+<button class="bigbtn" onclick="resetChess()">🔄 New Game</button></div>
+<div id="panel-ball" class="gamePanel card"><h3>Score: <span id="score">0</span> ⏱️ <span id="ballTime">30</span></h3>
+<div id="ballArea"><button id="ball">⚽</button></div><button class="bigbtn" onclick="startBall()">▶️ Start</button></div>
+<div id="panel-car" class="gamePanel card"><canvas id="carCanvas" width="360" height="420"></canvas>
+<button class="bigbtn" onclick="startCar()">▶️ Start</button></div>
+<div id="panel-snake" class="gamePanel card"><canvas id="snakeCanvas" width="320" height="320"></canvas>
+<button class="bigbtn" onclick="startSnake()">▶️ Start</button>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><button></button><button onclick="snakeDir(0,-1)">⬆️</button><button></button>
+<button onclick="snakeDir(-1,0)">⬅️</button><button onclick="snakeDir(0,1)">⬇️</button><button onclick="snakeDir(1,0)">➡️</button></div></div>
+<div id="panel-ttt" class="gamePanel card"><div id="ttt" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div>
+<p id="tttMsg">You are ❌</p><button class="bigbtn" onclick="resetTTT()">🔄 New Game</button></div>
+<div id="panel-quiz" class="gamePanel card"><p id="quizQ"></p><div id="quizOpt"></div>
+<button class="bigbtn" onclick="nextQuiz()">▶️ Next Question</button></div>
+<div id="panel-memory" class="gamePanel card"><div id="memoryGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div>
+<button class="bigbtn" onclick="startMemory()">▶️ Start</button></div>
+<div id="panel-guess" class="gamePanel card"><input id="guessInput" type="number" placeholder="1 to 100">
+<button class="bigbtn" onclick="guessNumber()">Guess</button><p id="guessMsg"></p></div>
+</div></section>
+
+<section id="cameraPage"><h2>📷 Camera</h2><video id="cam" autoplay playsinline></video>
+<button class="bigbtn" onclick="startCamera()">▶️ Chalao</button>
+<button class="bigbtn" onclick="takePhoto()">📸 Chat Me Bhejo</button>
+<button class="bigbtn" onclick="stopCamera()">⏹️ Band</button></section>
+
+<section id="profilePage"><h2>👤 Profile</h2>
+<img id="profilePic" style="width:110px;height:110px;border-radius:50%;object-fit:cover;background:#1f2c34">
+<input id="pName" placeholder="Naam"><input id="pEmail" placeholder="Email">
+<input id="pPhone" placeholder="Apna number, jaise 9876543210">
+<label>🖼️ Photo <input id="pPhoto" type="file" accept="image/*"></label>
+<button class="bigbtn" onclick="saveProfile()">💾 Save</button>
+<p>🪙 <span id="coinBox">0</span> ⭐ Level <span id="levelBox">1</span></p>
+<button class="bigbtn" onclick="openSettings()">⚙️ Settings</button>
+<button class="bigbtn" onclick="openAppearance()">🎨 Appearance</button>
+<div class="card"><h3>📱 Number Login</h3><input id="phoneInput" placeholder="+919876543210"><div id="recaptchaBox"></div>
+<button class="bigbtn" id="otpBtn">OTP Bhejo</button><input id="otpInput" placeholder="OTP">
+<button class="bigbtn" id="otpVerifyBtn">OTP Check</button></div>
+<div class="card"><h3>🔐 Login / Register</h3><input id="authEmail" placeholder="Email">
+<input id="authPass" type="password" placeholder="Password">
+<button class="bigbtn" id="signupBtn">📝 Register</button><button class="bigbtn" id="loginBtn">🔐 Login</button>
+<button class="bigbtn" id="logoutBtn">Logout</button><p id="authMsg"></p></div>
+<div class="card" id="adminPanel" style="display:none;border:2px solid #f59e0b"><h3>👑 Admin Panel</h3>
+<p id="adminStats"></p><div class="adminGrid">
+<button class="adminTile" onclick="adminSystemSend()">📢<br>System Ad</button>
+<button class="adminTile" onclick="loadAdmin()">🔄<br>Ginti</button>
+<button class="adminTile" onclick="adminClearChat()">🗑️<br>Chat Saaf</button>
+<button class="adminTile" onclick="adminClearStatus()">⭕<br>Status Saaf</button>
+<button class="adminTile" onclick="adminDeleteChannel()">📢<br>Channel Delete</button>
+<button class="adminTile" onclick="adminSettings()">⚙️<br>Site Setting</button>
+<button class="adminTile" onclick="adminGiftAll()">🎁<br>Sabko Coin</button>
+<button class="adminTile" onclick="adminExport()">📥<br>Data Download</button></div>
+<h4>👥 Users</h4><div id="adminUsers"></div></div></section>
+
+<div id="settingsPage" class="screen">
+<div class="apHead"><button onclick="settingsPage.style.display='none'">⬅️</button>Settings <span style="flex:1"></span>🔍</div>
+<div style="text-align:center;padding:22px"><div class="waAvatar" style="width:120px;height:120px;margin:auto;font-size:56px" id="setPic">👤</div>
+<h2 id="setName">Naam ✔️</h2><p style="color:#666" id="setUser">@username</p></div>
+<div class="apRow" onclick="alert('Premium jald aayega')"><span>💲 Subscriptions</span>›</div>
+<div class="apRow" onclick="alert('Ye phone juda hai')"><span>💻 Linked devices</span>›</div>
+<div class="apRow" onclick="settingsPage.style.display='none';showPage('profilePage')"><span>🔑 Account</span>›</div>
+<div class="apRow" onclick="alert('Privacy: number sirf call ke liye')"><span>🔒 Privacy</span>›</div>
+<div class="apRow" onclick="alert('Lists: Family, Lead, Important')"><span>📋 Lists</span>›</div>
+<div class="apRow" onclick="openAppearance()"><span>💬 Chats</span>›</div>
+<div class="apRow" onclick="openAppearance()"><span>🎨 Appearance</span>›</div>
+<div class="apRow" onclick="newEvent()"><span>📅 Events</span>›</div>
+<div class="apRow" onclick="askNotification()"><span>🔔 Notifications</span>›</div></div>
+
+<div id="appearance" class="screen">
+<div class="apHead"><button onclick="appearance.style.display='none'">⬅️</button>Appearance</div>
+<div class="apRow" onclick="toggleDots('chatThemeDots')"><span>▭ Default chat theme</span>🖼️</div>
+<div class="themeDots" id="chatThemeDots">
+<button style="background:#005c4b" onclick="setTheme('#005c4b','#128c7e','#0b141a')"></button>
+<button style="background:#7c3aed" onclick="setTheme('#7c3aed','#7c3aed','#17102b')"></button>
+<button style="background:#2563eb" onclick="setTheme('#2563eb','#2563eb','#0b1220')"></button>
+<button style="background:#db2777" onclick="setTheme('#db2777','#db2777','#220a16')"></button>
+<button style="background:#fff" onclick="setTheme('#d9fdd3','#128c7e','#ffffff')"></button></div>
+<div class="apRow" onclick="toggleDots('iconDots')"><span>⊞ App icon</span><span id="appIconShow" style="flex:none">🟢</span></div>
+<div class="themeDots" id="iconDots"><button onclick="setIcon('🟢')">🟢</button><button onclick="setIcon('💬')">💬</button>
+<button onclick="setIcon('👑')">👑</button><button onclick="setIcon('🔥')">🔥</button></div>
+<div class="apRow" onclick="toggleDots('appThemeDots')"><span>🎨 App theme</span>🟢</div>
+<div class="themeDots" id="appThemeDots">
+<button style="background:#d9fdd3" onclick="setTheme('#005c4b','#128c7e','#0b141a')"></button>
+<button style="background:#bfdbfe" onclick="setTheme('#1d4ed8','#2563eb','#eff6ff')"></button>
+<button style="background:#111" onclick="setTheme('#333','#111','#000')"></button></div></div>
+
+<div id="waChatScreen" class="screen">
+<div class="waChatHead"><button onclick="waChatScreen.style.display='none'">⬅️</button>
+<div class="waAvatar" id="waChatAvatar">👤</div><div><b id="waChatName">Naam ✔️</b><span id="waChatSub">online</span></div>
+<button onclick="setWallpaper()">🖼️</button><button onclick="directCall(currentNum,true)">📹</button>
+<button onclick="directCall(currentNum,false)">📞</button><button>⋮</button></div>
+<div id="waMessages"></div>
+<div class="waInputBar"><div class="waPill"><button onclick="waMsgInput.value+='😀'">😀</button>
+<input id="waMsgInput" placeholder="Message"><button onclick="photo.click()">📎</button>
+<button onclick="waChatScreen.style.display='none';showPage('cameraPage')">📷</button></div>
+<button class="waMic" id="waMicBtn" onclick="waMicOrSend()">🎤</button></div></div>
+
+<div id="selectContact" class="screen" style="background:#fff">
+<div class="waChatHead" style="background:#fff"><button onclick="selectContact.style.display='none'">⬅️</button>
+<div><b>Select contact</b><span id="scCount">0 contacts</span></div><button>🔍</button><button>⋮</button></div>
+<div class="waRow" onclick="newGroup()"><div class="waAvatar" style="background:#111">👥</div>New group</div>
+<div class="waRow" onclick="newContact()"><div class="waAvatar" style="background:#111">👤</div><span style="flex:1">New contact</span>▦</div>
+<div class="waRow" onclick="newEvent()"><div class="waAvatar" style="background:#111">📅</div>New event</div>
+<div class="waRow" onclick="newBroadcast()"><div class="waAvatar" style="background:#111">📢</div>New business broadcast</div>
+<p style="padding:16px;color:#666">Contacts on WhatsApp</p><div id="scContacts"></div></div>
+
+<div id="channelScreen" class="screen">
+<div class="waChatHead"><button onclick="channelScreen.style.display='none'">⬅️</button><div class="waAvatar">📢</div>
+<div><b id="channelTitle">Channel</b><span>channel</span></div>
+<button id="followBtn" onclick="followChannel()" style="font-size:15px;background:#d9fdd3;border-radius:18px;padding:8px 12px">Follow</button></div>
+<div id="channelMsgs"></div>
+<div class="waInputBar" id="channelPostBar"><div class="waPill"><input id="channelInput" placeholder="Channel post"></div>
+<button class="waMic" onclick="postChannel()">➤</button></div></div>
+
+<div id="incomingCall" style="display:none;position:fixed;inset:0;z-index:99;background:#111b21;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:16px">
+<div style="font-size:90px">👤</div><h1 id="incomingName" style="margin:0">Naam</h1>
+<p id="incomingType">📞 Call aa rahi hai</p>
+<div style="display:flex;gap:40px;margin-top:30px">
+<button onclick="rejectCall()" style="width:76px;height:76px;border:0;border-radius:50%;background:#ef4444;color:#fff;font-size:34px">📞</button>
+<button onclick="acceptCall()" style="width:76px;height:76px;border:0;border-radius:50%;background:#25d366;color:#fff;font-size:34px">📞</button>
+</div><p>Laal kato, hara uthao</p></div>
+
+<script>
+let siteSettings={emojiPrice:25,dailyCoins:50,chatOpen:true,photoOpen:true,maintenance:false,ticker:""};
+function showPage(id){document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active");}
+function showWaTab(id,btn){document.querySelectorAll(".waTab").forEach(t=>t.classList.remove("on"));document.getElementById(id).classList.add("on");
+document.querySelectorAll(".waBottom button").forEach(b=>b.classList.remove("on"));btn.classList.add("on");}
+function toggleBox(id){const e=document.getElementById(id);e.style.display=e.style.display==="block"?"none":"block";}
+function toggleDots(id){const e=document.getElementById(id);e.style.display=e.style.display==="flex"?"none":"flex";}
+function openAppearance(){appearance.style.display="flex";}
+function openSettings(){setName.textContent=(localStorage.getItem("profileName")||"Naam")+" ✔️";
+setUser.textContent="@"+(localStorage.getItem("profileName")||"username").toLowerCase().replace(/\s/g,"");
+const p=localStorage.getItem("profilePic");if(p)setPic.innerHTML=`<img src="${p}">`;settingsPage.style.display="flex";}
+function setTheme(b,m,bg){document.documentElement.style.setProperty("--bubble",b);
+document.documentElement.style.setProperty("--main",m);document.documentElement.style.setProperty("--bg",bg);
+localStorage.setItem("theme",JSON.stringify([b,m,bg]));}
+try{const t=JSON.parse(localStorage.getItem("theme"));if(t)setTheme(...t);}catch(e){}
+function setIcon(i){appIconShow.textContent=i;document.title=i+" 3D-viewing AI";}
+let audioCtx;function beep(f,t=0.12){try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.connect(g);g.connect(audioCtx.destination);
+g.gain.value=0.15;o.start();o.stop(audioCtx.currentTime+t);}catch(e){}}
+const soundMove=()=>beep(520),soundCapture=()=>beep(300,0.18);
+function soundCheck(){beep(880,0.15);setTimeout(()=>beep(880,0.2),180);}
+function soundWin(){[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,0.2),i*160));}
+async function askNotification(){if(!("Notification" in window))return alert("Notification nahi hai");
+alert(await Notification.requestPermission()==="granted"?"🔔 Notification chalu":"Notification band");}
+function notify(t,b){if("Notification" in window&&Notification.permission==="granted"&&document.hidden)new Notification(t,{body:b});}
+let coins=+localStorage.getItem("coins")||0,xp=+localStorage.getItem("xp")||0;
+function refreshBar(){coinBox.textContent=coins;levelBox.textContent=Math.floor(xp/100)+1;}
+function addCoin(n){coins+=n;xp+=Math.max(n,0);localStorage.setItem("coins",coins);localStorage.setItem("xp",xp);refreshBar();}
+window.addCoin=addCoin;
+function dailyReward(){const t=new Date().toDateString();if(localStorage.getItem("dailyDay")===t)return alert("Already claimed today");
+localStorage.setItem("dailyDay",t);addCoin(siteSettings.dailyCoins);showResult("🎁","Reward Claimed!","Coins: +"+siteSettings.dailyCoins);}
+function spinWheel(){const t=new Date().toDateString();if(localStorage.getItem("spinDay")===t)return alert("Already spun today");
+localStorage.setItem("spinDay",t);const w=[10,20,50,100,200][Math.floor(Math.random()*5)];addCoin(w);showResult("🎡","You Won!","Coins: +"+w);}
+["🤥","🙄","☠️","♾️","👑","💎","🔥","😎"].forEach(e=>{const b=document.createElement("button");b.textContent=e;
+b.style.cssText="font-size:44px;background:none;border:0";
+b.onclick=()=>{if(coins<siteSettings.emojiPrice)return alert(siteSettings.emojiPrice+" coins needed");
+addCoin(-siteSettings.emojiPrice);sendBigEmoji(e);};emojiList.appendChild(b);});
+function saveProfile(){localStorage.setItem("profileName",pName.value);localStorage.setItem("profileEmail",pEmail.value);
+localStorage.setItem("myPhone",pPhone.value.replace(/\D/g,""));
+if(window.saveProfileToFirebase)saveProfileToFirebase();alert("Saved");}
+pName.value=localStorage.getItem("profileName")||"";pEmail.value=localStorage.getItem("profileEmail")||"";
+pPhone.value=localStorage.getItem("myPhone")||"";
+profilePic.src=localStorage.getItem("profilePic")||"";if(profilePic.src)myStatusPic.innerHTML=`<img src="${profilePic.src}">`;
+pPhoto.onchange=e=>{const r=new FileReader();r.onload=()=>{localStorage.setItem("profilePic",r.result);profilePic.src=r.result;};r.readAsDataURL(e.target.files[0]);};
+refreshBar();
+const featureNames=["Calculator","Coin Flip","Dice Roll","Random Number","Password Maker","Stopwatch","Timer","Counter","Note Pad","To Do List","Lucky Color","Lucky Number","Age Finder","BMI Check","Unit Convert","Text Reverse","Word Count","Emoji Rain","Motivation","Joke"];
+for(let i=0;i<200;i++){const name=featureNames[i%20]+" "+(Math.floor(i/20)+1);
+const b=document.createElement("button");b.textContent="⭐ "+name;b.onclick=()=>runFeature(name);featureGrid.appendChild(b);}
+function runFeature(name){
+if(name.startsWith("Coin"))return alert(Math.random()<0.5?"🪙 Heads":"🪙 Tails");
+if(name.startsWith("Dice"))return alert("🎲 "+(1+Math.floor(Math.random()*6)));
+if(name.startsWith("Random"))return alert("🔢 "+Math.floor(Math.random()*1000));
+if(name.startsWith("Password"))return alert("🔑 "+Math.random().toString(36).slice(2,12));
+if(name.startsWith("Calculator")){const e=prompt("Jaise 5+5");try{alert(eval(e.replace(/[^0-9+\-*/.() ]/g,"")));}catch(x){alert("Galat");}return;}
+if(name.startsWith("Note")){const n=prompt("Note likho",localStorage.getItem("note")||"");if(n)localStorage.setItem("note",n);return;}
+if(name.startsWith("Motivation"))return alert("💪 Tum kar sakte ho");
+if(name.startsWith("Joke"))return alert("😂 Teacher: Homework kaha hai? Student: Ghar pe");
+if(name.startsWith("Lucky Color"))return alert(["🔴 Laal","🟢 Hara","🔵 Neela","🟡 Peela"][Math.floor(Math.random()*4)]);
+alert("⭐ "+name+"\nCoins: "+coins);}
+const games=[["chess","♟️ Chess"],["ball","⚽ Ball Tap"],["car","🏎️ Car"],["snake","🐍 Snake"],
+["ttt","❌⭕ Tic Tac Toe"],["quiz","🧠 Quiz"],["memory","🃏 Memory"],["guess","🔢 Guess Number"]];
+let gameIndex=0;
+games.forEach(([id,name],i)=>{const b=document.createElement("button");b.className="gameTile";
+b.innerHTML=name.replace(" ","<br>");b.onclick=()=>openGame(i);gameGrid.appendChild(b);});
+[["🎡 Spin",spinWheel],["🎁 Daily Coin",dailyReward],["📲 App Install",installApp],["🏆 Leaderboard",()=>alert(board.innerText)]]
+.forEach(([name,fn])=>{const b=document.createElement("button");b.className="gameTile";b.innerHTML=name.replace(" ","<br>");b.onclick=fn;gameGrid.appendChild(b);});
+function openGame(i){gameIndex=(i+games.length)%games.length;gameHome.style.display="none";gameView.style.display="block";
+resultBox.style.display="none";document.querySelectorAll(".gamePanel").forEach(p=>p.style.display="none");
+const [id,name]=games[gameIndex];gameTitle.textContent=name;document.getElementById("panel-"+id).style.display="block";window.scrollTo(0,0);}
+function closeGame(){gameView.style.display="none";gameHome.style.display="block";}
+function stepGame(d){openGame(gameIndex+d);}
+function showResult(e,t,s){resultEmoji.textContent=e;resultTitle.textContent=t;resultScore.textContent=s;
+resultBox.style.display="block";resultBox.scrollIntoView({behavior:"smooth"});}
+function restartGame(){resultBox.style.display="none";const id=games[gameIndex][0];
+if(id==="chess")resetChess();if(id==="ball")startBall();if(id==="car")startCar();if(id==="snake")startSnake();
+if(id==="ttt")resetTTT();if(id==="quiz")nextQuiz();if(id==="memory")startMemory();}
+function getContacts(){return JSON.parse(localStorage.getItem("contacts")||"[]");}
+function saveContact(){const n=contactName.value.trim(),num=contactNumber.value.replace(/\D/g,"");if(!n)return alert("Naam likho");
+const l=getContacts();l.push({n,num});localStorage.setItem("contacts",JSON.stringify(l));contactName.value="";contactNumber.value="";drawWaChats();}
+const avatarColors=["#d9fdd3","#fbcfe8","#bfdbfe","#fef3c7","#ddd6fe","#fecaca"];
+function drawWaChats(){const q=(waSearchInput.value||"").toLowerCase();waChatList.innerHTML="";waCallList.innerHTML="";
+getContacts().filter(c=>c.n.toLowerCase().includes(q)).forEach((c,i)=>{
+waChatList.innerHTML+=`<div class="waRow" onclick="openWaChat('${c.num}','${c.n}')">
+<div class="waAvatar" style="background:${avatarColors[i%6]}">${c.num?"👤":"👥"}</div>
+<div class="waRowText"><b>${c.n}</b><span>${c.num||"Group"}</span></div></div>`;
+if(c.num)waCallList.innerHTML+=`<div class="waRow"><div class="waAvatar">👤</div>
+<div class="waRowText"><b>${c.n}</b><span>${c.num}</span></div>
+<button onclick="directCall('${c.num}',false)" style="background:none;border:0;font-size:24px">📞</button>
+<button onclick="directCall('${c.num}',true)" style="background:none;border:0;font-size:24px">📹</button></div>`;});}
+let currentGroup="",currentNum="";
+function openWaChat(num,name){currentNum=num;
+const room=num==="self"?"self_"+(localStorage.getItem("uid")||"me"):num?"num_"+num:"group_"+name.replace(/\s/g,"_");
+currentGroup=num?"":name;setRoom(room);waChatName.textContent=name+" ✔️";
+waChatSub.textContent=num==="self"?"Message yourself":num||"group";
+waChatAvatar.textContent=num&&num!=="self"?"👤":"👥";waChatScreen.style.display="flex";watchPrivate(room,waMessages);}
+waMsgInput.oninput=()=>waMicBtn.textContent=waMsgInput.value.trim()?"➤":"🎤";
+waMsgInput.onkeydown=e=>{if(e.key==="Enter")waMicOrSend();};
+function waMicOrSend(){const t=waMsgInput.value.trim();if(t){waMsgInput.value="";waMicBtn.textContent="🎤";sendPrivate(t);}else toggleVoice("private",waMicBtn);}
+function setWallpaper(){const u=prompt("Wallpaper photo ka link chipkao");if(u){waMessages.style.backgroundImage=`url(${u})`;localStorage.setItem("wallpaper",u);}}
+const savedWall=localStorage.getItem("wallpaper");if(savedWall)waMessages.style.backgroundImage=`url(${savedWall})`;
+function openSelect(){selectContact.style.display="flex";drawSelect();}
+function drawSelect(){const l=getContacts();scCount.textContent=l.length+" contacts";
+scContacts.innerHTML=`<div class="waRow" onclick="selectContact.style.display='none';openWaChat('self','Me (You)')">
+<div class="waAvatar">👤</div><div class="waRowText"><b>Me (You)</b><span>Message yourself</span></div></div>`;
+l.forEach((c,i)=>scContacts.innerHTML+=`<div class="waRow" onclick="selectContact.style.display='none';openWaChat('${c.num}','${c.n}')">
+<div class="waAvatar" style="background:${avatarColors[i%6]}">${c.num?"👤":"👥"}</div>
+<div class="waRowText"><b>${c.n}</b><span>${c.num||"Group"}</span></div></div>`);}
+function newGroup(){const n=prompt("Group naam");if(!n)return;const l=getContacts();l.push({n,num:""});
+localStorage.setItem("contacts",JSON.stringify(l));drawSelect();drawWaChats();}
+function newContact(){const n=prompt("Naam");if(!n)return;const num=(prompt("Number")||"").replace(/\D/g,"");
+if(num.length<10)return alert("Sahi number");const l=getContacts();l.push({n,num});
+localStorage.setItem("contacts",JSON.stringify(l));drawSelect();drawWaChats();}
+function newEvent(){const e=prompt("Event kya, kab?");if(e)alert("📅 Save: "+e);}
+async function newBroadcast(){const t=prompt("Sabko kya bhejna hai?");if(!t)return;
+for(const c of getContacts())if(c.num)await sendToRoom("num_"+c.num,t);alert("📢 Sabko gaya");}
+drawWaChats();
+let score=0,ballTimer,ballClock;
+function moveBall(){ball.textContent=["⚽","⭐","💎","🔥","🏀"][Math.floor(Math.random()*5)];
+ball.style.left=Math.random()*(ballArea.clientWidth-80)+"px";ball.style.top=Math.random()*(ballArea.clientHeight-80)+"px";}
+function startBall(){score=0;let t=30;document.getElementById("score").textContent=0;ballTime.textContent=t;
+resultBox.style.display="none";moveBall();clearInterval(ballTimer);clearInterval(ballClock);ballTimer=setInterval(moveBall,800);
+ballClock=setInterval(()=>{t--;ballTime.textContent=t;if(t<=0){clearInterval(ballTimer);clearInterval(ballClock);
+if(window.saveScore)saveScore("Ball Tap",score);
+showResult(score>=200?"🏆":"⭐",score>=200?"You Win!":"Game Over!","Score: "+score);soundWin();}},1000);}
+ball.onclick=()=>{score+=10;document.getElementById("score").textContent=score;addCoin(1);beep(700,0.06);moveBall();};
+let carX=160,carScore=0,carTimer,obstacles=[];
+function startCar(){carScore=0;obstacles=[];resultBox.style.display="none";clearInterval(carTimer);carTimer=setInterval(drawCar,50);}
+carCanvas.onclick=e=>{const r=carCanvas.getBoundingClientRect();carX=(e.clientX-r.left)*(360/r.width)-25;};
+function drawCar(){const c=carCanvas.getContext("2d");c.fillStyle="#1f2c34";c.fillRect(0,0,360,420);
+c.fillStyle="#fff";for(let y=0;y<420;y+=40)c.fillRect(175,y,10,22);
+if(Math.random()<0.04)obstacles.push({x:Math.random()*310,y:-40});c.font="42px serif";c.fillText("🏎️",carX,390);carScore++;
+obstacles.forEach(o=>{o.y+=6;c.fillText("🚧",o.x,o.y);
+if(o.y>340&&o.y<390&&Math.abs(o.x-carX)<45){clearInterval(carTimer);soundCapture();
+if(window.saveScore)saveScore("Car Game",carScore);showResult("💥","You Lose!","Score: "+carScore);}});
+obstacles=obstacles.filter(o=>o.y<450);c.fillStyle="#fff";c.font="20px sans-serif";c.fillText("Score "+carScore,12,28);}
+let snake,food,sdx,sdy,snakeTimer;
+function startSnake(){snake=[{x:8,y:8}];food={x:12,y:8};sdx=1;sdy=0;resultBox.style.display="none";
+clearInterval(snakeTimer);snakeTimer=setInterval(drawSnake,180);}
+function snakeDir(x,y){if(sdx===-x&&sdy===-y)return;sdx=x;sdy=y;}
+function drawSnake(){const c=snakeCanvas.getContext("2d"),head={x:snake[0].x+sdx,y:snake[0].y+sdy};
+if(head.x<0||head.y<0||head.x>15||head.y>15||snake.some(s=>s.x===head.x&&s.y===head.y)){
+clearInterval(snakeTimer);const sc=(snake.length-1)*10;if(window.saveScore)saveScore("Snake",sc);
+showResult("🐍","Game Over!","Score: "+sc);return;}
+snake.unshift(head);if(head.x===food.x&&head.y===food.y){addCoin(2);beep(800,0.06);
+food={x:Math.floor(Math.random()*16),y:Math.floor(Math.random()*16)};}else snake.pop();
+c.fillStyle="#111b21";c.fillRect(0,0,320,320);c.font="18px serif";c.fillText("🍎",food.x*20,food.y*20+18);
+c.fillStyle="#25d366";snake.forEach(s=>c.fillRect(s.x*20+2,s.y*20+2,16,16));}
+let tttBoard;function resetTTT(){tttBoard=Array(9).fill("");tttMsg.textContent="You are ❌";resultBox.style.display="none";drawTTT();}
+function drawTTT(){ttt.innerHTML="";tttBoard.forEach((v,i)=>{const b=document.createElement("button");b.textContent=v;
+b.style.cssText="height:76px;font-size:32px;border:0;border-radius:12px;background:#1f2c34;color:#fff";
+b.onclick=()=>playTTT(i);ttt.appendChild(b);});}
+function tttWin(b,s){return[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].some(l=>l.every(i=>b[i]===s));}
+function playTTT(i){if(tttBoard[i])return;tttBoard[i]="❌";beep(600,0.06);
+if(tttWin(tttBoard,"❌")){drawTTT();addCoin(30);soundWin();showResult("🏆","You Win!","Score: 30");return;}
+const e=tttBoard.map((v,j)=>v?"":j).filter(v=>v!=="");
+if(!e.length){drawTTT();showResult("🤝","Draw!","Score: 10");return;}
+tttBoard[e[Math.floor(Math.random()*e.length)]]="⭕";drawTTT();
+if(tttWin(tttBoard,"⭕"))showResult("😢","You Lose!","Score: 0");}
+resetTTT();
+const quiz=[["Capital of India?",["Delhi","Mumbai","Kolkata"],0],["2 + 2 = ?",["3","4","5"],1],
+["Chess board squares?",["64","36","100"],0],["Water formula?",["CO2","H2O","O2"],1]];let quizScore=0;
+function nextQuiz(){const q=quiz[Math.floor(Math.random()*quiz.length)];quizQ.textContent=q[0];quizOpt.innerHTML="";
+q[1].forEach((o,i)=>{const b=document.createElement("button");b.className="bigbtn";b.textContent=o;
+b.onclick=()=>{if(i===q[2]){quizScore+=10;addCoin(10);showResult("✅","Correct!","Score: "+quizScore);}
+else showResult("❌","Wrong Answer!","Score: "+quizScore);};quizOpt.appendChild(b);});}
+let memFirst=null,memPairs=0;
+function startMemory(){memPairs=0;memFirst=null;resultBox.style.display="none";
+const cards=["🍎","🍌","🍇","🍓","🍎","🍌","🍇","🍓"].sort(()=>Math.random()-0.5);memoryGrid.innerHTML="";
+cards.forEach(v=>{const b=document.createElement("button");b.textContent="❓";
+b.style.cssText="height:76px;font-size:34px;border:0;border-radius:14px;background:#1f2c34;color:#fff";
+b.onclick=()=>{if(b.textContent!=="❓")return;b.textContent=v;beep(700,0.06);
+if(!memFirst)memFirst=b;else{if(memFirst.textContent===v){memPairs++;addCoin(5);
+if(memPairs===4){soundWin();showResult("🏆","You Win!","Score: 40");}}
+else{const a=memFirst;setTimeout(()=>{a.textContent="❓";b.textContent="❓";},700);}memFirst=null;}};
+memoryGrid.appendChild(b);});}
+let secret=Math.floor(1+Math.random()*100),tries=0;
+function guessNumber(){const g=+guessInput.value;tries++;
+if(g===secret){addCoin(50);soundWin();showResult("🏆","You Win!","Tries: "+tries+" Score: 50");
+secret=Math.floor(1+Math.random()*100);tries=0;}
+else guessMsg.textContent=g<secret?"⬆️ Guess a bigger number":"⬇️ Guess a smaller number";}
+let camStream,inputStream;
+async function startCamera(){camStream=await navigator.mediaDevices.getUserMedia({video:true});cam.srcObject=camStream;}
+function stopCamera(){if(camStream)camStream.getTracks().forEach(t=>t.stop());}
+function takePhoto(){const cv=document.createElement("canvas");cv.width=cam.videoWidth;cv.height=cam.videoHeight;
+cv.getContext("2d").drawImage(cam,0,0);sendPhoto(cv.toDataURL("image/jpeg",0.6));showPage("chatPage");}
+async function openInputCamera(){inputStream=await navigator.mediaDevices.getUserMedia({video:true});
+inputCam.srcObject=inputStream;inputCam.style.display="block";inputCamBtn.style.display="block";}
+function snapInputCamera(){const cv=document.createElement("canvas");cv.width=inputCam.videoWidth;cv.height=inputCam.videoHeight;
+cv.getContext("2d").drawImage(inputCam,0,0);sendPhoto(cv.toDataURL("image/jpeg",0.6));
+inputStream.getTracks().forEach(t=>t.stop());inputCam.style.display="none";inputCamBtn.style.display="none";}
+let installPrompt;addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;});
+async function installApp(){if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;}
+else alert("⋮ menu > Install app / Add to Home screen");}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+const startBoard=[["r","n","b","q","k","b","n","r"],["p","p","p","p","p","p","p","p"],["","","","","","","",""],["","","","","","","",""],["","","","","","","",""],["","","","","","","",""],["P","P","P","P","P","P","P","P"],["R","N","B","Q","K","B","N","R"]];
+const icons={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+let chess,selected=null,turn="white",moved={},enPassant=null,chessMoves=0;
+function resetChess(){chess=JSON.parse(JSON.stringify(startBoard));selected=null;turn="white";moved={};enPassant=null;chessMoves=0;
+chessMsg.textContent="Your turn, White";resultBox.style.display="none";drawChess();}
+function isWhite(p){return p&&p===p.toUpperCase();}
+function rawLegal(b,r1,c1,r2,c2,ep){const p=b[r1][c1],t=b[r2][c2];if(!p||(r1===r2&&c1===c2))return false;
+if(t&&isWhite(p)===isWhite(t))return false;const dr=r2-r1,dc=c2-c1,adr=Math.abs(dr),adc=Math.abs(dc),type=p.toLowerCase();
+function clear(){const sr=Math.sign(dr),sc=Math.sign(dc);let r=r1+sr,c=c1+sc;
+while(r!==r2||c!==c2){if(b[r][c])return false;r+=sr;c+=sc;}return true;}
+if(type==="p"){const dir=isWhite(p)?-1:1,start=isWhite(p)?6:1;
+if(dc===0&&!t&&dr===dir)return true;if(dc===0&&!t&&r1===start&&dr===2*dir&&!b[r1+dir][c1])return true;
+if(adc===1&&dr===dir&&t)return true;return adc===1&&dr===dir&&ep&&ep[0]===r2&&ep[1]===c2;}
+if(type==="n")return(adr===2&&adc===1)||(adr===1&&adc===2);
+if(type==="k"){if(adr<=1&&adc<=1)return true;
+if(dr===0&&adc===2&&!moved[r1+","+c1]&&!inCheck(b,isWhite(p))){const rc=dc>0?7:0;if(moved[r1+","+rc])return false;
+const step=dc>0?1:-1;for(let c=c1+step;c!==rc;c+=step)if(b[r1][c])return false;
+const cp=JSON.parse(JSON.stringify(b));cp[r1][c1+step]=p;cp[r1][c1]="";return!inCheck(cp,isWhite(p));}return false;}
+if(type==="b")return adr===adc&&clear();if(type==="r")return(dr===0||dc===0)&&clear();
+if(type==="q")return(adr===adc||dr===0||dc===0)&&clear();return false;}
+function kingPos(b,w){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===(w?"K":"k"))return[r,c];}
+function inCheck(b,w){const k=kingPos(b,w);if(!k)return true;
+for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]&&isWhite(b[r][c])!==w&&rawLegal(b,r,c,k[0],k[1],null))return true;return false;}
+function applyMove(b,r1,c1,r2,c2,ep){let p=b[r1][c1];
+if(p.toLowerCase()==="p"&&ep&&ep[0]===r2&&ep[1]===c2&&!b[r2][c2])b[r1][c2]="";
+if(p.toLowerCase()==="k"&&Math.abs(c2-c1)===2){const rc=c2>c1?7:0,nc=c2>c1?5:3;b[r1][nc]=b[r1][rc];b[r1][rc]="";}
+if(p==="P"&&r2===0)p="Q";if(p==="p"&&r2===7)p="q";b[r2][c2]=p;b[r1][c1]="";}
+function legal(b,r1,c1,r2,c2){if(!rawLegal(b,r1,c1,r2,c2,enPassant))return false;
+const cp=JSON.parse(JSON.stringify(b));applyMove(cp,r1,c1,r2,c2,enPassant);return!inCheck(cp,isWhite(b[r1][c1]));}
+function allMoves(color){const m=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+if(!chess[r][c]||isWhite(chess[r][c])!==(color==="white"))continue;
+for(let r2=0;r2<8;r2++)for(let c2=0;c2<8;c2++)if(legal(chess,r,c,r2,c2))m.push([r,c,r2,c2]);}return m;}
+function doMove(r1,c1,r2,c2){const p=chess[r1][c1],killed=chess[r2][c2];chessMoves++;
+enPassant=(p.toLowerCase()==="p"&&Math.abs(r2-r1)===2)?[(r1+r2)/2,c1]:null;
+applyMove(chess,r1,c1,r2,c2,enPassant);moved[r1+","+c1]=true;moved[r2+","+c2]=true;
+if(killed)soundCapture();else soundMove();}
+function botMove(){const m=allMoves("black");
+if(!m.length){if(inCheck(chess,false)){soundWin();addCoin(100);if(window.saveScore)saveScore("Chess",100);
+showResult("🏆","Checkmate, You Win!","Moves: "+chessMoves+" Score: 100");}
+else showResult("🤝","Draw!","Moves: "+chessMoves);return;}
+const caps=m.filter(x=>chess[x[2]][x[3]]),list=caps.length?caps:m;
+doMove(...list[Math.floor(Math.random()*list.length)]);turn="white";drawChess();
+if(!allMoves("white").length){if(inCheck(chess,true)){soundCheck();showResult("😢","Checkmate, You Lose!","Score: 0");}
+else showResult("🤝","Draw!","Moves: "+chessMoves);}
+else if(inCheck(chess,true)){chessMsg.textContent="⚠️ Check! Save your King";soundCheck();notify("Chess","Check!");}
+else chessMsg.textContent="Your turn";}
+function drawChess(){boardChess.innerHTML="";for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+const b=document.createElement("button");b.className="sq "+((r+c)%2?"dark":"light");
+if(selected&&selected[0]===r&&selected[1]===c)b.classList.add("sel");
+b.textContent=icons[chess[r][c]]||"";b.onclick=()=>clickSq(r,c);boardChess.appendChild(b);}}
+function clickSq(r,c){if(turn!=="white")return;
+if(selected&&legal(chess,selected[0],selected[1],r,c)){doMove(selected[0],selected[1],r,c);
+selected=null;turn="black";chessMsg.textContent="Bot is thinking...";drawChess();
+if(inCheck(chess,false))soundCheck();setTimeout(botMove,600);return;}
+if(chess[r][c]&&isWhite(chess[r][c])){selected=[r,c];beep(900,0.05);drawChess();}}
+resetChess();
+</script>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getFirestore,collection,addDoc,setDoc,doc,deleteDoc,getDocs,onSnapshot,query,orderBy,serverTimestamp,limit,where,updateDoc,getDoc,arrayUnion}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,RecaptchaVerifier,signInWithPhoneNumber}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const firebaseConfig={apiKey:"AIzaSyD0BXoIeF29TusiIgRqwc7zy92sg8rIknU",authDomain:"chat-cb031.firebaseapp.com",projectId:"chat-cb031",storageBucket:"chat-cb031.firebasestorage.app",messagingSenderId:"34048269113",appId:"1:34048269113:web:87242585fe0eb1346026e8"};
+const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
+let uid=localStorage.getItem("uid");if(!uid){uid="user_"+Date.now();localStorage.setItem("uid",uid);}
+const myName=()=>localStorage.getItem("profileName")||"Guest";
+let ADMIN_EMAIL="";
+window.saveProfileToFirebase=()=>setDoc(doc(db,"users",uid),{name:myName(),email:localStorage.getItem("profileEmail")||"",phone:localStorage.getItem("myPhone")||"",photo:localStorage.getItem("profilePic")||"",coins:+localStorage.getItem("coins")||0,online:true,lastSeen:serverTimestamp()},{merge:true});
+saveProfileToFirebase();
+onSnapshot(doc(db,"settings","site"),s=>{if(s.exists()){siteSettings={...siteSettings,...s.data()};
+ticker.style.display=siteSettings.ticker?"block":"none";ticker.textContent=siteSettings.ticker||"";
+if(siteSettings.maintenance&&!window.isAdminUser)document.body.innerHTML="<h1 style='padding:40px'>🏪 Site band hai, thodi der me aao</h1>";}});
+onSnapshot(doc(db,"users",uid),s=>{const m=s.data();if(!m)return;
+if(m.banned)document.body.innerHTML="<h1 style='padding:40px'>🚫 You are banned</h1>";
+if(m.giftCoins>0){addCoin(m.giftCoins);alert("🎁 Admin gift: "+m.giftCoins+" coins");updateDoc(doc(db,"users",uid),{giftCoins:0});}});
+window.saveScore=(game,score)=>addDoc(collection(db,"leaderboard"),{uid,name:myName(),game,score,time:serverTimestamp()});
+onSnapshot(query(collection(db,"leaderboard"),orderBy("score","desc"),limit(10)),s=>{let h="",i=1;
+s.forEach(d=>{const m=d.data();h+=`${i++}. ${m.name} - ${m.game} - ${m.score}<br>`;});board.innerHTML=h;});
+function safe(t){return(t||"").replace(/</g,"&lt;").replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" style="color:#53bdeb">$1</a>');}
+function render(m){if(m.system)return`<div class="systemMsg">📢 SYSTEM<br>${safe(m.text)}${m.link?`<br><a href="${safe(m.link)}" target="_blank" style="color:#fff">👉 Yaha dabao</a>`:""}</div>`;
+const pic=m.photoPic?`<img src="${m.photoPic}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;vertical-align:middle"> `:"👤 ";
+return`<div class="bubble">${pic}<b style="color:#53bdeb">${safe(m.name)}</b><br>${m.big?`<span class="bigEmoji">${safe(m.text)}</span>`:safe(m.text)}${m.photo?`<br><img src="${m.photo}" style="max-width:230px;border-radius:12px">`:""}${m.voice?`<br><audio controls src="${m.voice}"></audio>`:""}</div>`;}
+async function send(text,photo="",voice="",big=false){const t=text;msgInput.value="";msgInput.focus();
+if(!t&&!photo&&!voice)return;
+if(!siteSettings.chatOpen&&!window.isAdminUser)return alert("Chat admin ne band ki hai");
+if(photo&&!siteSettings.photoOpen&&!window.isAdminUser)return alert("Photo band hai");
+await addDoc(collection(db,"worldChat"),{uid,name:myName(),photoPic:localStorage.getItem("profilePic")||"",text:t,photo,voice,big,time:serverTimestamp()});
+cleanOldChat();}
+window.sendPhoto=p=>send("",p);window.sendBigEmoji=e=>send(e,"","",true);
+sendBtn.onclick=()=>send(msgInput.value.trim());
+msgInput.onkeydown=e=>{if(e.key==="Enter")send(msgInput.value.trim());};
+msgInput.onpaste=e=>{const f=[...e.clipboardData.files][0];if(f)readPhoto(f);};
+function readPhoto(f){const r=new FileReader();r.onload=()=>send("",r.result);r.readAsDataURL(f);}
+photo.onchange=e=>readPhoto(e.target.files[0]);
+let firstLoad=true;
+onSnapshot(query(collection(db,"worldChat"),orderBy("time"),limit(150)),s=>{msgs.innerHTML="";
+s.forEach(d=>msgs.innerHTML+=render(d.data()));msgs.scrollTop=msgs.scrollHeight;
+if(!firstLoad)s.docChanges().forEach(ch=>{if(ch.type==="added"&&ch.doc.data().uid!==uid)
+notify(ch.doc.data().name,ch.doc.data().text||"Photo");});firstLoad=false;});
+async function cleanOldChat(){const snap=await getDocs(query(collection(db,"worldChat"),orderBy("time","desc")));
+if(snap.size<=150)return;for(const d of snap.docs.slice(150))if(!d.data().system)await deleteDoc(d.ref);}
+setInterval(cleanOldChat,60000);
+let myRoom="";window.setRoom=r=>myRoom=r;
+window.watchPrivate=(room,el)=>onSnapshot(query(collection(db,"privateChat"),where("room","==",room),orderBy("time"),limit(150)),s=>{
+el.innerHTML=`<div class="datePill">${new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}</div>
+<div class="lockNotice">🔒 Private chat, sirf is room wale padhenge.</div>`;
+s.forEach(d=>{const m=d.data(),mine=m.uid===uid;
+el.innerHTML+=`<div class="waBubble ${mine?"mine":"other"}">${mine?"":`<b style="color:#128c7e">${safe(m.name)}</b><br>`}${safe(m.text)}${m.voice?`<br><audio controls src="${m.voice}"></audio>`:""}<span class="waTick">${mine?"✔✔":""}</span></div>`;});
+el.scrollTop=el.scrollHeight;});
+window.sendPrivate=async t=>{if(myRoom&&t)await addDoc(collection(db,"privateChat"),{room:myRoom,uid,name:myName(),text:t,time:serverTimestamp()});};
+window.sendToRoom=async(room,t)=>addDoc(collection(db,"privateChat"),{room,uid,name:myName(),text:t,time:serverTimestamp()});
+let recorder,chunks=[],voiceTarget="world";
+window.toggleVoice=async(target,btn)=>{if(recorder&&recorder.state==="recording"){recorder.stop();btn.textContent="🎤";return;}
+voiceTarget=target;const stream=await navigator.mediaDevices.getUserMedia({audio:true});recorder=new MediaRecorder(stream);chunks=[];
+recorder.ondataavailable=e=>chunks.push(e.data);
+recorder.onstop=()=>{const r=new FileReader();r.onload=async()=>{
+if(voiceTarget==="status")await addDoc(collection(db,"status"),{uid,name:myName(),text:"🎤 Sound",photo:"",media:r.result,kind:"audio",time:Date.now()});
+else if(voiceTarget==="private"&&myRoom)await addDoc(collection(db,"privateChat"),{room:myRoom,uid,name:myName(),text:"",voice:r.result,time:serverTimestamp()});
+else send("","",r.result);};
+r.readAsDataURL(new Blob(chunks,{type:"audio/webm"}));stream.getTracks().forEach(t=>t.stop());};
+recorder.start();btn.textContent="⏹️";};
+voiceBtn.onclick=()=>toggleVoice("world",voiceBtn);
+statusVoiceBtn.onclick=()=>toggleVoice("status",statusVoiceBtn);
+let statusMedia="",statusKind="";
+statusFile.onchange=e=>{const f=e.target.files[0];statusKind=f.type.split("/")[0];
+const r=new FileReader();r.onload=()=>statusMedia=r.result;r.readAsDataURL(f);};
+window.statusGif=async()=>{const u=prompt("GIF link");if(u)await addDoc(collection(db,"status"),{uid,name:myName(),text:statusText.value,photo:u,media:"",kind:"image",time:Date.now()});};
+statusBtn.onclick=async()=>{await addDoc(collection(db,"status"),{uid,name:myName(),text:statusText.value,photo:statusKind==="image"?statusMedia:(localStorage.getItem("profilePic")||""),media:statusKind!=="image"?statusMedia:"",kind:statusKind||"text",time:Date.now()});
+statusText.value="";statusMedia="";alert("Status sabko gaya");};
+onSnapshot(query(collection(db,"status"),orderBy("time","desc"),limit(30)),s=>{statusRow.innerHTML="";const day=Date.now()-86400000;
+s.forEach(d=>{const m=d.data();if(m.time<day)return;
+statusRow.innerHTML+=`<div class="statusDot" onclick="alert('${safe(m.name)}: ${safe(m.text)}')"><img src="${m.photo||""}"><br>${safe(m.name)}</div>`;});});
+window.boostStatus=async()=>{if(coins<50)return alert("50 coins needed");addCoin(-50);
+await addDoc(collection(db,"status"),{uid,name:myName(),text:"📢 Boosted",photo:localStorage.getItem("profilePic")||"",media:"",kind:"text",time:Date.now()});alert("Boosted");};
+window.createChannel=async()=>{const name=prompt("Channel naam");if(!name)return;const desc=prompt("Kis baare me hai?")||"";
+await addDoc(collection(db,"channels"),{name,desc,owner:uid,ownerName:myName(),photo:localStorage.getItem("profilePic")||"",followers:[uid],lastPost:"Channel ban gaya",time:Date.now()});
+alert("Channel save ho gaya");};
+let currentChannel=null;
+onSnapshot(query(collection(db,"channels"),orderBy("time","desc"),limit(50)),s=>{channelList.innerHTML="";
+s.forEach(d=>{const c=d.data();channelList.innerHTML+=`<div class="waRow" onclick="openChannel('${d.id}','${safe(c.name)}','${c.owner}')">
+<div class="waAvatar">${c.photo?`<img src="${c.photo}">`:"📢"}</div>
+<div class="waRowText"><b>${safe(c.name)} ${c.verified?"✔️":""}</b><span>✔ ${safe(c.lastPost||c.desc)}</span></div></div>`;});});
+window.openChannel=(id,name,owner)=>{currentChannel={id,name,owner};channelTitle.textContent=name;
+channelScreen.style.display="flex";channelPostBar.style.display=owner===uid?"flex":"none";
+followBtn.textContent=owner===uid?"👑 Tumhara":"➕ Follow";
+onSnapshot(query(collection(db,"channelPosts"),where("channelId","==",id),orderBy("time"),limit(150)),s=>{channelMsgs.innerHTML="";
+s.forEach(d=>{const m=d.data();channelMsgs.innerHTML+=`<div class="waBubble other" style="float:none;max-width:92%"><b style="color:#128c7e">${safe(name)}</b><br>${safe(m.text)}</div>`;});});};
+window.postChannel=async()=>{const t=channelInput.value.trim();if(!t||!currentChannel)return;channelInput.value="";
+await addDoc(collection(db,"channelPosts"),{channelId:currentChannel.id,text:t,time:serverTimestamp()});
+await updateDoc(doc(db,"channels",currentChannel.id),{lastPost:t,time:Date.now()});};
+channelInput.onkeydown=e=>{if(e.key==="Enter")postChannel();};
+window.followChannel=async()=>{if(!currentChannel||currentChannel.owner===uid)return;
+await updateDoc(doc(db,"channels",currentChannel.id),{followers:arrayUnion(uid)});followBtn.textContent="✅ Following";};
+let pc,localStream;const servers={iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
+async function setupCall(video){localStream=await navigator.mediaDevices.getUserMedia({video,audio:true});
+localVideo.srcObject=localStream;pc=new RTCPeerConnection(servers);
+localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));pc.ontrack=e=>remoteVideo.srcObject=e.streams[0];}
+window.createCall=async video=>{showPage("waPage");showWaTab("waCalls",document.querySelectorAll(".waBottom button")[1]);
+await setupCall(video);const ref=doc(collection(db,"calls"));callCode.value=ref.id;
+pc.onicecandidate=e=>{if(e.candidate)addDoc(collection(ref,"offerCandidates"),e.candidate.toJSON());};
+const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+await setDoc(ref,{offer:{type:offer.type,sdp:offer.sdp},status:"open",time:Date.now()});
+onSnapshot(ref,async s=>{const d=s.data();if(d&&d.answer&&!pc.currentRemoteDescription)
+await pc.setRemoteDescription(new RTCSessionDescription(d.answer));});
+onSnapshot(collection(ref,"answerCandidates"),s=>s.docChanges().forEach(ch=>{
+if(ch.type==="added")pc.addIceCandidate(new RTCIceCandidate(ch.doc.data()));}));callMsg.textContent="Code bhejo";};
+window.directCall=async(num,video)=>{if(!num)return alert("Number nahi hai");
+const snap=await getDocs(query(collection(db,"users"),where("phone","==",num)));
+if(snap.empty){if(confirm("Ye number site pe nahi hai. Invite bheju?"))
+window.open("https://wa.me/91"+num+"?text="+encodeURIComponent("Meri site pe aao, call karenge "+location.href));return;}
+const callee=snap.docs[0];if(callee.id===uid)return alert("Khud ko call nahi lagti");
+showPage("waPage");showWaTab("waCalls",document.querySelectorAll(".waBottom button")[1]);
+await setupCall(video);const ref=doc(collection(db,"calls"));callCode.value=ref.id;
+pc.onicecandidate=e=>{if(e.candidate)addDoc(collection(ref,"offerCandidates"),e.candidate.toJSON());};
+const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+await setDoc(ref,{offer:{type:offer.type,sdp:offer.sdp},callerUid:uid,callerName:myName(),calleeUid:callee.id,video,status:"ringing",time:Date.now()});
+callMsg.textContent="📞 Ghanti ja rahi hai...";
+onSnapshot(ref,async s=>{const d=s.data();if(!d)return;
+if(d.status==="rejected"){callMsg.textContent="❌ Call kaat di";endCall();}
+if(d.answer&&!pc.currentRemoteDescription){await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+callMsg.textContent="✅ Call jud gayi";}});
+onSnapshot(collection(ref,"answerCandidates"),s=>s.docChanges().forEach(ch=>{
+if(ch.type==="added")pc.addIceCandidate(new RTCIceCandidate(ch.doc.data()));}));};
+let incomingId="";
+onSnapshot(query(collection(db,"calls"),where("calleeUid","==",uid),where("status","==","ringing")),s=>{
+s.docChanges().forEach(ch=>{if(ch.type!=="added")return;const d=ch.doc.data();
+if(Date.now()-d.time>60000)return;incomingId=ch.doc.id;incomingName.textContent=d.callerName;
+incomingType.textContent=d.video?"📹 Video call aa rahi hai":"📞 Voice call aa rahi hai";
+incomingCall.style.display="flex";beep(880,0.3);notify("Call aa rahi hai",d.callerName);});});
+window.acceptCall=async()=>{incomingCall.style.display="none";callCode.value=incomingId;
+await updateDoc(doc(db,"calls",incomingId),{status:"accepted"});joinCall();};
+window.rejectCall=async()=>{incomingCall.style.display="none";
+await updateDoc(doc(db,"calls",incomingId),{status:"rejected"});};
+window.joinCall=async()=>{const id=callCode.value.trim();if(!id)return alert("Code daalo");
+showPage("waPage");showWaTab("waCalls",document.querySelectorAll(".waBottom button")[1]);
+await setupCall(true);const ref=doc(db,"calls",id);
+pc.onicecandidate=e=>{if(e.candidate)addDoc(collection(ref,"answerCandidates"),e.candidate.toJSON());};
+const data=(await getDoc(ref)).data();if(!data)return alert("Code galat");
+await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+await updateDoc(ref,{answer:{type:ans.type,sdp:ans.sdp}});
+onSnapshot(collection(ref,"offerCandidates"),s=>s.docChanges().forEach(ch=>{
+if(ch.type==="added")pc.addIceCandidate(new RTCIceCandidate(ch.doc.data()));}));callMsg.textContent="Call jud gayi";};
+window.endCall=()=>{if(pc)pc.close();if(localStream)localStream.getTracks().forEach(t=>t.stop());};
+window.loadAdmin=async()=>{const users=await getDocs(collection(db,"users")),chats=await getDocs(collection(db,"worldChat")),channels=await getDocs(collection(db,"channels"));
+adminStats.innerHTML=`👥 Users ${users.size} 💬 Chat ${chats.size} 📢 Channel ${channels.size}`;
+adminUsers.innerHTML="";users.forEach(d=>{const m=d.data();
+adminUsers.innerHTML+=`<div class="userRow"><b>${safe(m.name)} ${m.vip?"👑":""}</b> ${safe(m.email)} ${safe(m.phone)} 🪙${m.coins||0} ${m.banned?"🚫 BAN":""}<br>
+<button style="background:#ef4444" onclick="banUser('${d.id}',true)">🚫 Ban</button>
+<button style="background:#22c55e" onclick="banUser('${d.id}',false)">✅ Unban</button>
+<button style="background:#f59e0b" onclick="giftUser('${d.id}')">🎁 Gift</button>
+<button style="background:#7c3aed" onclick="vipUser('${d.id}')">👑 VIP</button></div>`;});};
+window.banUser=async(id,ban)=>{await updateDoc(doc(db,"users",id),{banned:ban});alert(ban?"Banned":"Unbanned");loadAdmin();};
+window.vipUser=async(id)=>{await updateDoc(doc(db,"users",id),{vip:true});alert("VIP ban gaya");loadAdmin();};
+window.giftUser=async(id)=>{const n=+prompt("Kitne coin gift?");if(!n)return;
+const snap=await getDoc(doc(db,"users",id));
+await updateDoc(doc(db,"users",id),{giftCoins:(snap.data().giftCoins||0)+n});alert("Gift gaya");};
+window.adminGiftAll=async()=>{const n=+prompt("Sabko kitne coin?");if(!n)return;
+const users=await getDocs(collection(db,"users"));
+for(const d of users.docs)await updateDoc(d.ref,{giftCoins:(d.data().giftCoins||0)+n});alert("Sabko gaya");};
+window.adminSystemSend=async()=>{const t=adminMsgInput.value.trim()||prompt("Advertisement likho");if(!t)return;
+adminMsgInput.value="";
+await addDoc(collection(db,"worldChat"),{uid,name:"SYSTEM",text:t,link:adminLinkInput.value.trim(),photo:"",voice:"",system:true,time:serverTimestamp()});
+adminLinkInput.value="";alert("System dibba gaya");};
+window.adminSettings=async()=>{const c=prompt("1 Chat band/chalu\n2 Photo band/chalu\n3 Maintenance\n4 Emoji daam\n5 Roz coin\n6 Upar patti khabar");
+let patch={};
+if(c==="1")patch.chatOpen=!siteSettings.chatOpen;
+if(c==="2")patch.photoOpen=!siteSettings.photoOpen;
+if(c==="3")patch.maintenance=!siteSettings.maintenance;
+if(c==="4")patch.emojiPrice=+prompt("Emoji daam",siteSettings.emojiPrice);
+if(c==="5")patch.dailyCoins=+prompt("Roz coin",siteSettings.dailyCoins);
+if(c==="6")patch.ticker=prompt("Patti me kya likhu, khaali to band","");
+await setDoc(doc(db,"settings","site"),patch,{merge:true});alert("Setting save ho gayi");};
+window.adminClearChat=async()=>{if(!confirm("Saari chat delete?"))return;
+const s=await getDocs(collection(db,"worldChat"));for(const d of s.docs)await deleteDoc(d.ref);loadAdmin();};
+window.adminClearStatus=async()=>{const s=await getDocs(collection(db,"status"));
+for(const d of s.docs)await deleteDoc(d.ref);alert("Status saaf");};
+window.adminDeleteChannel=async()=>{const name=prompt("Channel naam");
+const s=await getDocs(query(collection(db,"channels"),where("name","==",name)));
+for(const d of s.docs)await deleteDoc(d.ref);alert("Delete ho gaya");};
+window.adminExport=async()=>{const users=await getDocs(collection(db,"users"));let text="";
+users.forEach(d=>text+=JSON.stringify(d.data())+"\n");
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/plain"}));
+a.download="users.txt";a.click();};
+let confirmation;
+otpBtn.onclick=async()=>{try{window.recaptchaVerifier=new RecaptchaVerifier(auth,"recaptchaBox",{size:"invisible"});
+confirmation=await signInWithPhoneNumber(auth,phoneInput.value.trim(),window.recaptchaVerifier);
+authMsg.textContent="OTP gaya";}catch(e){authMsg.textContent=e.message;}};
+otpVerifyBtn.onclick=async()=>{try{await confirmation.confirm(otpInput.value.trim());
+authMsg.textContent="Login ho gaya";}catch(e){authMsg.textContent=e.message;}};
+signupBtn.onclick=()=>createUserWithEmailAndPassword(auth,authEmail.value,authPass.value)
+.then(()=>authMsg.textContent="Register ho gaya").catch(e=>authMsg.textContent=e.message);
+loginBtn.onclick=()=>signInWithEmailAndPassword(auth,authEmail.value,authPass.value)
+.then(()=>authMsg.textContent="Login ho gaya").catch(e=>authMsg.textContent=e.message);
+logoutBtn.onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async u=>{if(u)authMsg.textContent="Login: "+(u.phoneNumber||u.email);
+if(!ADMIN_EMAIL){const s=await getDoc(doc(db,"admin","config"));if(s.exists())ADMIN_EMAIL=s.data().email;}
+const isAdmin=!!u&&!!ADMIN_EMAIL&&u.email===ADMIN_EMAIL;window.isAdminUser=isAdmin;
+adminPanel.style.display=isAdmin?"block":"none";
+adminSendBox.style.display=isAdmin?"block":"none";
+if(isAdmin)loadAdmin();});
+</script>
+</body></html>
