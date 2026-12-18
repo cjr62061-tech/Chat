@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="hi"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D-viewing AI</title>
+<meta name="description" content="3D-viewing AI - Chat, WhatsApp jaisa status video call, chess, car, snake game free.">
+<meta name="robots" content="index,follow"><meta name="theme-color" content="#075e54">
+<style>
+*{box-sizing:border-box;font-family:sans-serif}body{margin:0;background:#0b141a;color:#fff}
+nav{display:flex;gap:5px;padding:10px;background:#075e54;position:sticky;top:0;z-index:5}
+nav button{flex:1;padding:11px 2px;border:0;border-radius:12px;background:#128c7e;color:#fff;font-size:14px}
+section{display:none;padding:16px}section.active{display:block}
+.card{background:#111b21;padding:16px;border-radius:16px;margin:12px 0}
+.bigbtn{width:100%;padding:15px;margin:8px 0;border:0;border-radius:14px;background:#128c7e;color:#fff;font-size:16px}
+.sub{display:none}input{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:0}
+#msgs,#pmsgs{height:40vh;overflow-y:auto;background:#111b21;border-radius:14px;padding:12px}
+.bubble{background:#005c4b;padding:9px 12px;border-radius:12px;margin:8px 0;max-width:85%}
+#ballArea{position:relative;height:45vh;background:#111b21;border-radius:16px;overflow:hidden}
+#ball{position:absolute;width:70px;height:70px;border:0;border-radius:50%;font-size:36px;background:#f59e0b}
+#boardChess{display:grid;grid-template-columns:repeat(8,1fr);max-width:420px;margin:auto}
+.sq{aspect-ratio:1;border:0;font-size:30px}.light{background:#f0d9b5}.dark{background:#b58863}.sel{outline:4px solid #25d366}
+video{width:100%;border-radius:16px;background:#000;margin:6px 0}
+#remoteVideo{height:45vh;object-fit:cover}#localVideo{height:22vh;object-fit:cover}
+canvas{background:#111b21;border-radius:16px;width:100%}
+.statusRow{display:flex;gap:12px;overflow-x:auto;padding:10px 0}
+.statusDot{text-align:center;min-width:76px}
+.statusDot img{width:64px;height:64px;border-radius:50%;border:3px solid #25d366;object-fit:cover}
+</style></head><body>
+<nav>
+<button onclick="showPage('chatPage')">💬 Chat</button>
+<button onclick="showPage('waPage')">🟢 WhatsApp</button>
+<button onclick="showPage('gamePage')">🎮 Game</button>
+<button onclick="showPage('cameraPage')">📷 Camera</button>
+<button onclick="showPage('profilePage')">👤 Profile</button>
+</nav>
+
+<section id="chatPage" class="active">
+<h2>🌍 International Chat</h2><div id="msgs"></div>
+<div style="margin:10px 0">
+<button onclick="addEmoji('😀')">😀</button><button onclick="addEmoji('😂')">😂</button>
+<button onclick="addEmoji('🔥')">🔥</button><button onclick="addEmoji('❤️')">❤️</button>
+<button onclick="sendGif()">🎞️ GIF</button><button id="voiceBtn">🎤 Voice</button>
+<label>📷 Photo <input id="photo" type="file" accept="image/*" hidden></label></div>
+<input id="msgInput" placeholder="Message likho, photo paste bhi hoga">
+<button class="bigbtn" id="sendBtn">Bhejo ➤</button>
+<div class="card"><h3>🔒 Private Chat</h3>
+<input id="roomCode" placeholder="Room code, dost ke saath ek jaisa">
+<button class="bigbtn" onclick="joinPrivate()">Room Kholo</button>
+<div id="pmsgs"></div><input id="pInput" placeholder="Private message">
+<button class="bigbtn" id="pSendBtn">Private Bhejo</button></div>
+</section>
+
+<section id="waPage">
+<h2>🟢 WhatsApp Jaisa</h2>
+<h3>⭕ Status</h3><div class="statusRow" id="statusRow"></div>
+<input id="statusText" placeholder="Status likho">
+<label>🖼️ Status photo <input id="statusPhoto" type="file" accept="image/*"></label>
+<button class="bigbtn" id="statusBtn">Status Lagao</button>
+<div class="card"><h3>📹 Video Call / 📞 Voice Call</h3>
+<p>Ek dost Call Banao dabaye, code dusre ko bheje. Dusra code daal ke Join dabaye.</p>
+<video id="remoteVideo" autoplay playsinline></video>
+<video id="localVideo" autoplay playsinline muted></video>
+<input id="callCode" placeholder="Call code yaha aayega ya daalo">
+<button class="bigbtn" onclick="createCall(true)">📹 Video Call Banao</button>
+<button class="bigbtn" onclick="createCall(false)">📞 Voice Call Banao</button>
+<button class="bigbtn" onclick="joinCall()">✅ Call Join Karo</button>
+<button class="bigbtn" onclick="endCall()">❌ Call Kato</button>
+<p id="callMsg"></p></div>
+</section>
+
+<section id="gamePage"><h2>🎮 Game</h2>
+<button class="bigbtn" onclick="toggleSub('chessSub')">♟️ Chess Bot</button>
+<div id="chessSub" class="sub card"><p id="chessMsg">Safed tum ho</p><div id="boardChess"></div>
+<button class="bigbtn" onclick="resetChess()">🔄 Naya Game</button></div>
+<button class="bigbtn" onclick="toggleSub('carSub')">🏎️ Car Game</button>
+<div id="carSub" class="sub card"><canvas id="carCanvas" width="360" height="420"></canvas>
+<button class="bigbtn" onclick="startCar()">▶️ Car Start</button></div>
+<button class="bigbtn" onclick="toggleSub('ballSub')">⚽ Ball Tap</button>
+<div id="ballSub" class="sub"><h3>Score: <span id="score">0</span></h3>
+<div id="ballArea"><button id="ball">⚽</button></div>
+<button class="bigbtn" onclick="startBall()">▶️ Ball Start</button></div>
+<button class="bigbtn" onclick="toggleSub('snakeSub')">🐍 Snake</button>
+<div id="snakeSub" class="sub card"><canvas id="snakeCanvas" width="320" height="320"></canvas>
+<button class="bigbtn" onclick="startSnake()">▶️ Snake Start</button>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+<button></button><button onclick="snakeDir(0,-1)">⬆️</button><button></button>
+<button onclick="snakeDir(-1,0)">⬅️</button><button onclick="snakeDir(0,1)">⬇️</button><button onclick="snakeDir(1,0)">➡️</button></div></div>
+<button class="bigbtn" onclick="toggleSub('tttSub')">❌⭕ Tic Tac Toe</button>
+<div id="tttSub" class="sub card"><div id="ttt" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div>
+<p id="tttMsg">Tum ❌ ho</p><button class="bigbtn" onclick="resetTTT()">🔄 Naya</button></div>
+<button class="bigbtn" onclick="toggleSub('quizSub')">🧠 Quiz</button>
+<div id="quizSub" class="sub card"><p id="quizQ"></p><div id="quizOpt"></div>
+<button class="bigbtn" onclick="nextQuiz()">▶️ Sawal Lao</button></div>
+<button class="bigbtn" onclick="spinWheel()">🎡 Spin Wheel</button>
+<div class="card"><h3>🏆 Leaderboard</h3><div id="board">Load ho raha hai</div></div>
+</section>
+
+<section id="cameraPage"><h2>📷 Camera</h2><video id="cam" autoplay playsinline></video>
+<button class="bigbtn" onclick="startCamera()">▶️ Camera Chalao</button>
+<button class="bigbtn" onclick="takePhoto()">📸 Photo Chat Me Bhejo</button>
+<button class="bigbtn" onclick="stopCamera()">⏹️ Band</button></section>
+
+<section id="profilePage"><h2>👤 Profile</h2>
+<img id="profilePic" style="width:110px;height:110px;border-radius:50%;object-fit:cover;background:#1f2c34">
+<input id="pName" placeholder="Naam"><input id="pEmail" placeholder="Email">
+<label>🖼️ Photo <input id="pPhoto" type="file" accept="image/*"></label>
+<button class="bigbtn" onclick="saveProfile()">💾 Save</button>
+<p>🪙 <span id="coinBox">0</span> ⭐ Level <span id="levelBox">1</span></p>
+<button class="bigbtn" onclick="dailyReward()">🎁 Roz Inaam</button>
+<div class="card"><h3>📱 Number Se Login</h3>
+<input id="phoneInput" placeholder="+91 ke saath number, jaise +919876543210">
+<div id="recaptchaBox"></div>
+<button class="bigbtn" id="otpBtn">OTP Bhejo</button>
+<input id="otpInput" placeholder="OTP likho">
+<button class="bigbtn" id="otpVerifyBtn">OTP Check Karo</button>
+<p id="authMsg"></p></div>
+<div class="card"><h3>🔐 Email Login</h3>
+<input id="authEmail" placeholder="Email"><input id="authPass" type="password" placeholder="Password">
+<button class="bigbtn" id="signupBtn">Signup</button><button class="bigbtn" id="loginBtn">Login</button>
+<button class="bigbtn" id="logoutBtn">Logout</button></div>
+</section>
+
+<script>
+function showPage(id){document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active");}
+function toggleSub(id){const e=document.getElementById(id);e.style.display=e.style.display==="block"?"none":"block";}
+let coins=+localStorage.getItem("coins")||0,xp=+localStorage.getItem("xp")||0;
+function refreshBar(){coinBox.textContent=coins;levelBox.textContent=Math.floor(xp/100)+1;}
+function addCoin(n){coins+=n;xp+=n;localStorage.setItem("coins",coins);localStorage.setItem("xp",xp);refreshBar();}
+function dailyReward(){const t=new Date().toDateString();if(localStorage.getItem("dailyDay")===t)return alert("Aaj ka mil chuka");localStorage.setItem("dailyDay",t);addCoin(50);alert("50 coin mile");}
+function spinWheel(){const t=new Date().toDateString();if(localStorage.getItem("spinDay")===t)return alert("Aaj spin ho chuka");localStorage.setItem("spinDay",t);const w=[10,20,50,100,5,200][Math.floor(Math.random()*6)];addCoin(w);alert(w+" coin mile");}
+function saveProfile(){localStorage.setItem("profileName",pName.value);localStorage.setItem("profileEmail",pEmail.value);if(window.saveProfileToFirebase)saveProfileToFirebase();alert("Save ho gaya");}
+pName.value=localStorage.getItem("profileName")||"";pEmail.value=localStorage.getItem("profileEmail")||"";profilePic.src=localStorage.getItem("profilePic")||"";
+pPhoto.onchange=e=>{const r=new FileReader();r.onload=()=>{localStorage.setItem("profilePic",r.result);profilePic.src=r.result;};r.readAsDataURL(e.target.files[0]);};
+refreshBar();
+let score=0,ballTimer;const forms=["⚽","⭐","💎","🔥","🏀","🎈"];
+function moveBall(){ball.textContent=forms[Math.floor(Math.random()*forms.length)];ball.style.left=Math.random()*(ballArea.clientWidth-75)+"px";ball.style.top=Math.random()*(ballArea.clientHeight-75)+"px";}
+function startBall(){score=0;document.getElementById("score").textContent=0;moveBall();clearInterval(ballTimer);ballTimer=setInterval(moveBall,900);}
+ball.onclick=()=>{score+=10;document.getElementById("score").textContent=score;addCoin(1);moveBall();};
+let carX=160,carScore=0,carTimer,obstacles=[];
+function startCar(){carScore=0;obstacles=[];clearInterval(carTimer);carTimer=setInterval(drawCar,50);}
+carCanvas.onclick=e=>{const r=carCanvas.getBoundingClientRect();carX=(e.clientX-r.left)*(360/r.width)-25;};
+function drawCar(){const c=carCanvas.getContext("2d");c.fillStyle="#1f2c34";c.fillRect(0,0,360,420);c.fillStyle="#fff";for(let y=0;y<420;y+=40)c.fillRect(175,y,10,22);
+if(Math.random()<0.04)obstacles.push({x:Math.random()*310,y:-40});c.font="42px serif";c.fillText("🏎️",carX,390);carScore++;
+obstacles.forEach(o=>{o.y+=6;c.fillText("🚧",o.x,o.y);if(o.y>340&&o.y<390&&Math.abs(o.x-carX)<45){clearInterval(carTimer);alert("Takkar! Score "+carScore);if(window.saveScore)saveScore("Car Game",carScore);}});
+obstacles=obstacles.filter(o=>o.y<450);c.fillStyle="#fff";c.font="20px sans-serif";c.fillText("Score "+carScore,12,28);}
+let snake,food,sdx,sdy,snakeTimer;
+function startSnake(){snake=[{x:8,y:8}];food={x:12,y:8};sdx=1;sdy=0;clearInterval(snakeTimer);snakeTimer=setInterval(drawSnake,180);}
+function snakeDir(x,y){if(sdx===-x&&sdy===-y)return;sdx=x;sdy=y;}
+function drawSnake(){const c=snakeCanvas.getContext("2d"),head={x:snake[0].x+sdx,y:snake[0].y+sdy};
+if(head.x<0||head.y<0||head.x>15||head.y>15||snake.some(s=>s.x===head.x&&s.y===head.y)){clearInterval(snakeTimer);alert("Snake khatam");if(window.saveScore)saveScore("Snake",(snake.length-1)*10);return;}
+snake.unshift(head);if(head.x===food.x&&head.y===food.y){addCoin(2);food={x:Math.floor(Math.random()*16),y:Math.floor(Math.random()*16)};}else snake.pop();
+c.fillStyle="#111b21";c.fillRect(0,0,320,320);c.font="18px serif";c.fillText("🍎",food.x*20,food.y*20+18);c.fillStyle="#25d366";snake.forEach(s=>c.fillRect(s.x*20+2,s.y*20+2,16,16));}
+let tttBoard;function resetTTT(){tttBoard=Array(9).fill("");tttMsg.textContent="Tum ❌ ho";drawTTT();}
+function drawTTT(){ttt.innerHTML="";tttBoard.forEach((v,i)=>{const b=document.createElement("button");b.textContent=v;b.style.cssText="height:70px;font-size:30px;border:0;border-radius:12px;background:#1f2c34;color:#fff";b.onclick=()=>playTTT(i);ttt.appendChild(b);});}
+function tttWin(b,s){return[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].some(l=>l.every(i=>b[i]===s));}
+function playTTT(i){if(tttBoard[i])return;tttBoard[i]="❌";if(tttWin(tttBoard,"❌")){tttMsg.textContent="🏆 Tum jeete";addCoin(30);drawTTT();return;}
+const empty=tttBoard.map((v,j)=>v?"":j).filter(v=>v!=="");if(!empty.length){tttMsg.textContent="Barabari";drawTTT();return;}
+tttBoard[empty[Math.floor(Math.random()*empty.length)]]="⭕";if(tttWin(tttBoard,"⭕"))tttMsg.textContent="Bot jeeta";drawTTT();}
+resetTTT();
+const quiz=[["Bharat ki rajdhani?",["Delhi","Mumbai","Kolkata"],0],["2+2 kitne?",["3","4","5"],1],["Chess me kitne ghar?",["64","36","100"],0],["Paani ka formula?",["CO2","H2O","O2"],1]];
+function nextQuiz(){const q=quiz[Math.floor(Math.random()*quiz.length)];quizQ.textContent=q[0];quizOpt.innerHTML="";
+q[1].forEach((o,i)=>{const b=document.createElement("button");b.className="bigbtn";b.textContent=o;b.onclick=()=>{alert(i===q[2]?"Sahi ✅":"Galat ❌");if(i===q[2])addCoin(10);nextQuiz();};quizOpt.appendChild(b);});}
+let camStream;
+async function startCamera(){try{camStream=await navigator.mediaDevices.getUserMedia({video:true});cam.srcObject=camStream;}catch(e){alert("Camera ki ijaazat do");}}
+function stopCamera(){if(camStream)camStream.getTracks().forEach(t=>t.stop());}
+function takePhoto(){const cv=document.createElement("canvas");cv.width=cam.videoWidth;cv.height=cam.videoHeight;cv.getContext("2d").drawImage(cam,0,0);if(window.sendPhoto)sendPhoto(cv.toDataURL("image/jpeg",0.6));showPage("chatPage");}
+const startBoard=[["r","n","b","q","k","b","n","r"],["p","p","p","p","p","p","p","p"],["","","","","","","",""],["","","","","","","",""],["","","","","","","",""],["","","","","","","",""],["P","P","P","P","P","P","P","P"],["R","N","B","Q","K","B","N","R"]];
+const icons={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+let chess,selected=null,turn="white";
+function resetChess(){chess=JSON.parse(JSON.stringify(startBoard));selected=null;turn="white";chessMsg.textContent="Safed tum ho";drawChess();}
+function isWhite(p){return p&&p===p.toUpperCase();}
+function rawLegal(b,r1,c1,r2,c2){const p=b[r1][c1],t=b[r2][c2];if(!p||(r1===r2&&c1===c2))return false;if(t&&isWhite(p)===isWhite(t))return false;
+const dr=r2-r1,dc=c2-c1,adr=Math.abs(dr),adc=Math.abs(dc),type=p.toLowerCase();
+function clear(){const sr=Math.sign(dr),sc=Math.sign(dc);let r=r1+sr,c=c1+sc;while(r!==r2||c!==c2){if(b[r][c])return false;r+=sr;c+=sc;}return true;}
+if(type==="p"){const dir=isWhite(p)?-1:1,start=isWhite(p)?6:1;if(dc===0&&!t&&dr===dir)return true;if(dc===0&&!t&&r1===start&&dr===2*dir&&!b[r1+dir][c1])return true;return adc===1&&dr===dir&&!!t;}
+if(type==="n")return(adr===2&&adc===1)||(adr===1&&adc===2);if(type==="k")return adr<=1&&adc<=1;
+if(type==="b")return adr===adc&&clear();if(type==="r")return(dr===0||dc===0)&&clear();
+if(type==="q")return(adr===adc||dr===0||dc===0)&&clear();return false;}
+function kingPos(b,w){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===(w?"K":"k"))return[r,c];}
+function inCheck(b,w){const k=kingPos(b,w);if(!k)return true;for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]&&isWhite(b[r][c])!==w&&rawLegal(b,r,c,k[0],k[1]))return true;return false;}
+function legal(b,r1,c1,r2,c2){if(!rawLegal(b,r1,c1,r2,c2))return false;const cp=JSON.parse(JSON.stringify(b));cp[r2][c2]=cp[r1][c1];cp[r1][c1]="";return!inCheck(cp,isWhite(b[r1][c1]));}
+function allMoves(color){const m=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++){if(!chess[r][c]||isWhite(chess[r][c])!==(color==="white"))continue;for(let r2=0;r2<8;r2++)for(let c2=0;c2<8;c2++)if(legal(chess,r,c,r2,c2))m.push([r,c,r2,c2]);}return m;}
+function doMove(r1,c1,r2,c2){let p=chess[r1][c1];if(p==="P"&&r2===0)p="Q";if(p==="p"&&r2===7)p="q";chess[r2][c2]=p;chess[r1][c1]="";}
+function botMove(){const m=allMoves("black");if(!m.length){chessMsg.textContent=inCheck(chess,false)?"🏆 Checkmate, tum jeete":"Barabari";addCoin(100);return;}
+const caps=m.filter(x=>chess[x[2]][x[3]]),list=caps.length?caps:m;doMove(...list[Math.floor(Math.random()*list.length)]);turn="white";
+chessMsg.textContent=inCheck(chess,true)?"⚠️ Check!":"Bot chala, tumhari baari";drawChess();}
+function drawChess(){boardChess.innerHTML="";for(let r=0;r<8;r++)for(let c=0;c<8;c++){const b=document.createElement("button");b.className="sq "+((r+c)%2?"dark":"light");if(selected&&selected[0]===r&&selected[1]===c)b.classList.add("sel");b.textContent=icons[chess[r][c]]||"";b.onclick=()=>clickSq(r,c);boardChess.appendChild(b);}}
+function clickSq(r,c){if(turn!=="white")return;if(selected&&legal(chess,selected[0],selected[1],r,c)){doMove(selected[0],selected[1],r,c);selected=null;turn="black";drawChess();setTimeout(botMove,600);return;}if(chess[r][c]&&isWhite(chess[r][c])){selected=[r,c];drawChess();}}
+resetChess();
+</script>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getFirestore,collection,addDoc,setDoc,doc,deleteDoc,getDocs,onSnapshot,query,orderBy,serverTimestamp,limit,where,updateDoc,getDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,RecaptchaVerifier,signInWithPhoneNumber}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const firebaseConfig={apiKey:"AIzaSyD0BXoIeF29TusiIgRqwc7zy92sg8rIknU",authDomain:"chat-cb031.firebaseapp.com",projectId:"chat-cb031",storageBucket:"chat-cb031.firebasestorage.app",messagingSenderId:"34048269113",appId:"1:34048269113:web:87242585fe0eb1346026e8"};
+const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
+let uid=localStorage.getItem("uid");if(!uid){uid="user_"+Date.now();localStorage.setItem("uid",uid);}
+const myName=()=>localStorage.getItem("profileName")||"Guest";
+window.saveProfileToFirebase=()=>setDoc(doc(db,"users",uid),{name:myName(),email:localStorage.getItem("profileEmail")||"",photo:localStorage.getItem("profilePic")||"",coins:+localStorage.getItem("coins")||0,online:true,lastSeen:serverTimestamp()},{merge:true});
+saveProfileToFirebase();setInterval(saveProfileToFirebase,30000);
+window.saveScore=(game,score)=>addDoc(collection(db,"leaderboard"),{uid,name:myName(),game,score,time:serverTimestamp()});
+onSnapshot(query(collection(db,"leaderboard"),orderBy("score","desc"),limit(10)),s=>{let h="",i=1;s.forEach(d=>{const m=d.data();h+=`${i++}. ${m.name} - ${m.game} - ${m.score}<br>`;});board.innerHTML=h||"Abhi score nahi";});
+const bad=["gali1","gali2","bura1"];
+function clean(t){bad.forEach(w=>t=(t||"").replace(new RegExp(w,"gi"),"***"));return t;}
+function safe(t){return(t||"").replace(/</g,"&lt;").replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" style="color:#53bdeb">$1</a>');}
+function render(m){return`<div class="bubble"><b style="color:#53bdeb">${safe(m.name)}</b><br>${safe(m.text)}${m.photo?`<br><img src="${m.photo}" style="max-width:230px;border-radius:12px">`:""}${m.voice?`<br><audio controls src="${m.voice}"></audio>`:""}</div>`;}
+window.addEmoji=e=>{msgInput.value+=e;msgInput.focus();};
+async function send(text,photo="",voice=""){if(!text&&!photo&&!voice)return;await addDoc(collection(db,"worldChat"),{uid,name:myName(),text:clean(text),photo,voice,time:serverTimestamp()});msgInput.value="";cleanOldChat();}
+window.sendPhoto=p=>send("",p);window.sendGif=()=>{const u=prompt("GIF link chipkao");if(u)send("",u);};
+sendBtn.onclick=()=>send(msgInput.value.trim());
+msgInput.onkeydown=e=>{if(e.key==="Enter")send(msgInput.value.trim());};
+function readPhoto(f){const r=new FileReader();r.onload=()=>send("",r.result);r.readAsDataURL(f);}
+photo.onchange=e=>readPhoto(e.target.files[0]);
+msgInput.onpaste=e=>{const f=[...e.clipboardData.files][0];if(f)readPhoto(f);};
+onSnapshot(query(collection(db,"worldChat"),orderBy("time"),limit(150)),s=>{msgs.innerHTML="";s.forEach(d=>msgs.innerHTML+=render(d.data()));msgs.scrollTop=msgs.scrollHeight;});
+// 150 se upar purani chat auto delete
+async function cleanOldChat(){const snap=await getDocs(query(collection(db,"worldChat"),orderBy("time","desc")));if(snap.size<=150)return;for(const d of snap.docs.slice(150))await deleteDoc(d.ref);}
+setInterval(cleanOldChat,60000);cleanOldChat();
+let myRoom="";
+window.joinPrivate=()=>{myRoom=roomCode.value.trim();if(!myRoom)return alert("Room code likho");
+onSnapshot(query(collection(db,"privateChat"),where("room","==",myRoom),orderBy("time"),limit(150)),s=>{pmsgs.innerHTML="";s.forEach(d=>pmsgs.innerHTML+=render(d.data()));pmsgs.scrollTop=pmsgs.scrollHeight;});alert("Room khula: "+myRoom);};
+pSendBtn.onclick=async()=>{if(!myRoom)return alert("Pehle room kholo");await addDoc(collection(db,"privateChat"),{room:myRoom,uid,name:myName(),text:clean(pInput.value),time:serverTimestamp()});pInput.value="";};
+let recorder,chunks=[];
+voiceBtn.onclick=async()=>{if(recorder&&recorder.state==="recording"){recorder.stop();voiceBtn.textContent="🎤 Voice";return;}
+const stream=await navigator.mediaDevices.getUserMedia({audio:true});recorder=new MediaRecorder(stream);chunks=[];
+recorder.ondataavailable=e=>chunks.push(e.data);
+recorder.onstop=()=>{const r=new FileReader();r.onload=()=>send("","",r.result);r.readAsDataURL(new Blob(chunks,{type:"audio/webm"}));stream.getTracks().forEach(t=>t.stop());};
+recorder.start();voiceBtn.textContent="⏹️ Roko";};
+// Status, 24 ghante wala
+let statusImg="";
+statusPhoto.onchange=e=>{const r=new FileReader();r.onload=()=>statusImg=r.result;r.readAsDataURL(e.target.files[0]);};
+statusBtn.onclick=async()=>{await addDoc(collection(db,"status"),{uid,name:myName(),text:clean(statusText.value),photo:statusImg||localStorage.getItem("profilePic")||"",time:Date.now()});statusText.value="";statusImg="";alert("Status lag gaya");};
+onSnapshot(query(collection(db,"status"),orderBy("time","desc"),limit(30)),s=>{statusRow.innerHTML="";const day=Date.now()-86400000;
+s.forEach(d=>{const m=d.data();if(m.time<day)return;statusRow.innerHTML+=`<div class="statusDot" onclick="alert('${safe(m.name)}: ${safe(m.text)}')"><img src="${m.photo||""}"><br>${safe(m.name)}</div>`;});});
+// Video Voice call, WebRTC + Firebase signaling
+let pc,localStream;
+const servers={iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
+async function setupCall(video){localStream=await navigator.mediaDevices.getUserMedia({video,audio:true});localVideo.srcObject=localStream;
+pc=new RTCPeerConnection(servers);localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+pc.ontrack=e=>remoteVideo.srcObject=e.streams[0];}
+window.createCall=async video=>{await setupCall(video);const callRef=doc(collection(db,"calls"));callCode.value=callRef.id;
+const offerCand=collection(callRef,"offerCandidates"),answerCand=collection(callRef,"answerCandidates");
+pc.onicecandidate=e=>{if(e.candidate)addDoc(offerCand,e.candidate.toJSON());};
+const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+await setDoc(callRef,{offer:{type:offer.type,sdp:offer.sdp}});
+onSnapshot(callRef,async s=>{const d=s.data();if(d&&d.answer&&!pc.currentRemoteDescription)await pc.setRemoteDescription(new RTCSessionDescription(d.answer));});
+onSnapshot(answerCand,s=>s.docChanges().forEach(ch=>{if(ch.type==="added")pc.addIceCandidate(new RTCIceCandidate(ch.doc.data()));}));
+callMsg.textContent="Code dost ko bhejo, intezaar karo";};
+window.joinCall=async()=>{const id=callCode.value.trim();if(!id)return alert("Call code daalo");await setupCall(true);
+const callRef=doc(db,"calls",id),offerCand=collection(callRef,"offerCandidates"),answerCand=collection(callRef,"answerCandidates");
+pc.onicecandidate=e=>{if(e.candidate)addDoc(answerCand,e.candidate.toJSON());};
+const data=(await getDoc(callRef)).data();if(!data)return alert("Code galat hai");
+await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+await updateDoc(callRef,{answer:{type:answer.type,sdp:answer.sdp}});
+onSnapshot(offerCand,s=>s.docChanges().forEach(ch=>{if(ch.type==="added")pc.addIceCandidate(new RTCIceCandidate(ch.doc.data()));}));
+callMsg.textContent="Call jud gaya";};
+window.endCall=()=>{if(pc)pc.close();if(localStream)localStream.getTracks().forEach(t=>t.stop());remoteVideo.srcObject=null;localVideo.srcObject=null;callMsg.textContent="Call kat gaya";};
+// Number login OTP
+let confirmation;
+otpBtn.onclick=async()=>{try{window.recaptchaVerifier=new RecaptchaVerifier(auth,"recaptchaBox",{size:"invisible"});
+confirmation=await signInWithPhoneNumber(auth,phoneInput.value.trim(),window.recaptchaVerifier);authMsg.textContent="OTP gaya";}catch(e){authMsg.textContent=e.message;}};
+otpVerifyBtn.onclick=async()=>{try{await confirmation.confirm(otpInput.value.trim());authMsg.textContent="Number login ho gaya";}catch(e){authMsg.textContent=e.message;}};
+signupBtn.onclick=()=>createUserWithEmailAndPassword(auth,authEmail.value,authPass.value).then(()=>authMsg.textContent="Signup ho gaya").catch(e=>authMsg.textContent=e.message);
+loginBtn.onclick=()=>signInWithEmailAndPassword(auth,authEmail.value,authPass.value).then(()=>authMsg.textContent="Login ho gaya").catch(e=>authMsg.textContent=e.message);
+logoutBtn.onclick=()=>signOut(auth);
+onAuthStateChanged(auth,u=>{if(u)authMsg.textContent="Login hai: "+(u.phoneNumber||u.email);});
+</script>
+</body>
+</html>
