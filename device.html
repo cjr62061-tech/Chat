@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device Jodo - CJR Hub Chat</title>
+<meta name="description" content="CJR Hub Chat me Bluetooth, USB, keyboard, mouse, camera aur speaker jodo.">
+<style>
+  body { background:#0b141a; color:#fff; font-family:sans-serif; padding:16px; margin:0; }
+  h1 { font-size:22px; margin:6px 0 4px; }
+  p { color:#8696a0; margin:0 0 14px; font-size:14px; }
+  button, a.btn { display:block; width:100%; box-sizing:border-box; padding:16px;
+    margin:10px 0; border:0; border-radius:14px; background:#1f2c34; color:#fff;
+    font-size:17px; font-weight:bold; text-align:left; text-decoration:none; }
+  a.btn { background:#22c55e; color:#000; text-align:center; }
+  #haal { background:#111b21; border-radius:14px; padding:14px; margin-top:16px;
+    white-space:pre-wrap; font-size:14px; line-height:1.6; }
+  video { width:100%; border-radius:14px; margin-top:12px; background:#000; }
+</style>
+</head>
+<body>
+
+<h1>🔌 Device Jodo</h1>
+<p>CJR Hub Chat - jo jodna hai wo button dabao</p>
+
+<button onclick="bluetoothJodo()">🔵 Bluetooth jodo</button>
+<button onclick="usbJodo()">🔌 USB jodo</button>
+<button onclick="hidJodo()">⌨️ Keyboard / Mouse jodo</button>
+<button onclick="serialJodo()">📟 Serial device jodo</button>
+<button onclick="cameraChalao()">📷 Camera + Mic chalao</button>
+<button onclick="screenDikhao()">🖥️ Monitor / Screen dikhao</button>
+<button onclick="speakerDekho()">🔊 Speaker dekho</button>
+<button onclick="netDekho()">📶 WiFi / Net ki haal dekho</button>
+
+<a class="btn" href="index.html">⬅️ Wapas Chat pe jao</a>
+
+<video id="video" autoplay playsinline></video>
+<div id="haal">Taiyar hai. Upar se koi button dabao.</div>
+
+<script>
+const haal = document.getElementById("haal");
+function likho(t) { haal.textContent = t; }
+
+async function bluetoothJodo() {
+  if (!navigator.bluetooth) return likho("❌ Is browser me Bluetooth nahi chalega. Chrome me kholo.");
+  try {
+    const d = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+    likho("🔵 Mila: " + (d.name || "bina naam") + "\nJud raha hai...");
+    await d.gatt.connect();
+    likho("✅ Jud gaya: " + (d.name || "bina naam"));
+  } catch (e) { likho("❌ Nahi juda: " + e.message); }
+}
+
+async function usbJodo() {
+  if (!navigator.usb) return likho("❌ Is browser me USB nahi chalega.");
+  try {
+    const d = await navigator.usb.requestDevice({ filters: [] });
+    await d.open();
+    likho("✅ USB jud gaya: " + (d.productName || "bina naam"));
+  } catch (e) { likho("❌ Nahi juda: " + e.message); }
+}
+
+async function hidJodo() {
+  if (!navigator.hid) return likho("❌ Is browser me keyboard mouse wala hissa nahi chalega.");
+  try {
+    const list = await navigator.hid.requestDevice({ filters: [] });
+    if (!list.length) return likho("❌ Kuch chuna hi nahi");
+    await list[0].open();
+    likho("✅ Jud gaya: " + list[0].productName + "\nAb uspe kuch dabao.");
+    list[0].addEventListener("inputreport", (e) => {
+      likho("⌨️ Report aayi: " + [...new Uint8Array(e.data.buffer)].join(" "));
+    });
+  } catch (e) { likho("❌ Nahi juda: " + e.message); }
+}
+
+async function serialJodo() {
+  if (!navigator.serial) return likho("❌ Is browser me serial nahi chalega.");
+  try {
+    const port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 9600 });
+    likho("✅ Serial jud gaya");
+  } catch (e) { likho("❌ Nahi juda: " + e.message); }
+}
+
+async function cameraChalao() {
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    document.getElementById("video").srcObject = s;
+    likho("✅ Camera aur mic chal gaya");
+  } catch (e) { likho("❌ Ijazat nahi mili: " + e.message); }
+}
+
+async function screenDikhao() {
+  try {
+    const s = await navigator.mediaDevices.getDisplayMedia({ video: true });
+    document.getElementById("video").srcObject = s;
+    likho("✅ Screen dikh rahi hai");
+  } catch (e) { likho("❌ Screen nahi mili: " + e.message); }
+}
+
+async function speakerDekho() {
+  try {
+    const list = await navigator.mediaDevices.enumerateDevices();
+    const sp = list.filter((d) => d.kind === "audiooutput");
+    likho(sp.length ? "🔊 Speaker mile:\n" + sp.map((s) => s.label || "bina naam").join("\n")
+      : "❌ Speaker ki list nahi mili. Pehle camera wala button dabao.");
+  } catch (e) { likho("❌ " + e.message); }
+}
+
+function netDekho() {
+  const c = navigator.connection || {};
+  likho("📶 Net hai: " + (navigator.onLine ? "Haan" : "Nahi") +
+    "\nTarah: " + (c.effectiveType || "pata nahi") +
+    "\nRaftaar andaza: " + (c.downlink || "?") + " Mbps" +
+    "\n\nWiFi ka naam password browser nahi deta.");
+}
+</script>
+</body>
+</html>
