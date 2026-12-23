@@ -1,0 +1,31 @@
+{
+  "name": "CJR Chat",
+  "short_name": "CJR Chat",
+  "description": "CJR Chat - World chat, WhatsApp, channel, status, chess game sab free.",
+  "start_url": "/Chat/",
+  "scope": "/Chat/",
+  "display": "standalone",
+  "background_color": "#111b21",
+  "theme_color": "#128c7e",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "CJR-hub.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "CJR-hub.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "CJR-hub.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
