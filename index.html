@@ -1152,4 +1152,12 @@ if(isAdmin)loadAdmin();});
   <a href="camera.html">Camera</a> |
   <a href="profile.html">Profile</a>
 </footer>
+<script>
+window.addEventListener('load', function() {
+  var page = location.hash.replace('#', '');
+  if (page && document.getElementById(page)) {
+    showPage(page);
+  }
+});
+</script>
 </body></html>
