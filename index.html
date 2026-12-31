@@ -1155,4 +1155,26 @@ if(isAdmin)loadAdmin();});
     });
   }
 </script>
+<script>
+  let installPrompt = null;
+  const btn = document.getElementById("installBtn");
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    installPrompt = e;
+    btn.style.display = "block";
+  });
+
+  btn.addEventListener("click", async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    btn.style.display = "none";
+  });
+
+  window.addEventListener("appinstalled", () => {
+    btn.style.display = "none";
+  });
+</script>
 </body></html>
